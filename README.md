@@ -43,14 +43,14 @@ Click the IP Find button in the toolbar (pin it from the puzzle-piece menu if yo
 </p>
 <p align="center"><sub>A real screenshot. The "Your IP address" card shows an example address from the documentation range instead of a real one.</sub></p>
 
-- **Your IP address** loads as soon as the popup opens: location, network and the local time. Use the
-  copy button to put the address on the clipboard, or the refresh button to check again (handy after
+- **Your IP address**: the popup opens right away and fills in your address, location, network and local
+  time as soon as the lookup answers. The dot turns green once the address is confirmed. Use the copy button to put the address on the clipboard, or the refresh button to check again (handy after
   you switch VPN or Wi-Fi).
 - **Look up an IP**: type or paste an IPv4 or IPv6 address and press Enter or the search button.
-  *Paste* fills the box from the clipboard and *My IP* looks up your own address. The result shows
+  The clipboard button in the box pastes an address and *Use my IP* looks up your own. The result shows
   the location, the network (ISP and AS number), the timezone with its current time, and coordinates.
   Click the coordinates to open them in Google Maps.
-- **Recent** keeps your last 6 lookups. Click one to run it again, or press *Clear* to forget them.
+- **Recent** keeps your last 6 lookups. Click one to run it again, or press *Clear* next to it to forget them.
 - The sun/moon button switches between light and dark. By default the popup follows your system
   theme.
 
@@ -112,10 +112,12 @@ docs/images/src/              sources for the README images
 To change the icon, edit `assets/icon.svg` and run `node scripts/render-icons.mjs`. It writes every PNG
 the manifest lists, at the size each entry names.
 
-The README images come from the real popup. `node docs/images/src/popup-screenshots.mjs` takes
-`popup-light.png` and `popup-dark.png`. `hero.html` and `privacy.html` are rendered with a headless
-browser; the command is in each file's header. Both scripts use Edge or Chrome, whichever is installed
-(set `BROWSER` to pick one), and load the extension through the DevTools protocol.
+The README and Web Store images come from the real popup. `node docs/images/src/popup-screenshots.mjs`
+takes the popup screenshots, then renders the banner (`hero.html`) and the 1280×800 Web Store
+screenshots (`store.html`, into `docs/images/store/`) around them. `privacy.html` is rendered with a
+headless browser; the command is in the file's header. The image and icon scripts
+use Edge or Chrome, whichever is installed (set `BROWSER` to pick one), and load the extension through
+the DevTools protocol.
 
 ### Packaging and releases
 

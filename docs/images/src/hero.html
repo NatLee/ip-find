@@ -1,11 +1,7 @@
 <!doctype html>
 <!--
-  README banner. It embeds the real popup screenshots (../popup-light.png, ../popup-dark.png,
-  made by popup-screenshots.mjs). Render both themes (#dark picks the dark one) with a
-  Chromium-based browser, e.g.
-    msedge --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=960,400
-           --default-background-color=00000000 --virtual-time-budget=5000
-           --screenshot=hero-dark.png "file:///…/hero.html#dark"
+  README banner. It embeds the real popup screenshots (../popup-home-light.png and -dark.png).
+  Both are made by popup-screenshots.mjs, which also renders this page (#dark picks the dark one).
 -->
 <html lang="en">
 <head>
@@ -63,7 +59,7 @@
   .toolbar .btn { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--ink);
                   background: color-mix(in srgb, var(--blue) 16%, transparent); outline: 2px solid color-mix(in srgb, var(--blue) 45%, transparent); }
   .toolbar .btn img { width: 18px; height: 18px; }
-  .popup { position: absolute; left: 628px; top: 82px; width: 296px; border-radius: 12px; overflow: hidden;
+  .popup { position: absolute; left: 604px; top: 82px; width: 320px; border-radius: 12px; overflow: hidden;
            border: 1px solid var(--line); box-shadow: var(--pop); background: var(--bg); }
   .popup img { display: block; width: 100%; }
   .notch { position: absolute; left: 893px; top: 76px; width: 12px; height: 12px; transform: rotate(45deg);
@@ -102,9 +98,9 @@
     <div class="url">https://example.com</div>
     <div class="btn"><img src="../../../assets/icon.svg" alt=""></div>
   </div>
-  <div class="popup"><img id="shot" src="../popup-light.png" alt=""></div>
+  <div class="popup"><img id="shot" src="../popup-home-light.png" alt=""></div>
   <div class="notch"></div>
 </div>
-<script>if (location.hash === '#dark') document.getElementById('shot').src = '../popup-dark.png';</script>
+<script>if (location.hash === '#dark') document.getElementById('shot').src = '../popup-home-dark.png';</script>
 </body>
 </html>
