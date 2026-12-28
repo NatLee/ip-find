@@ -26,9 +26,19 @@ const $ = (sel) => document.querySelector(sel);
 document.addEventListener("DOMContentLoaded", () => {
     initTheme();
     setupEventListeners();
-    fetchUserIP();
     renderHistory();
+    afterFirstPaint(fetchUserIP);
 });
+
+/**
+ * Run `fn` once the popup is on screen. Chrome opens the popup hidden and shows
+ * it when the page has loaded; animation frames only run from then on. Starting
+ * the lookup here means no network request can be in the way of the popup
+ * appearing: it opens in its loading state and the answer fills in.
+ */
+function afterFirstPaint(fn) {
+    requestAnimationFrame(() => setTimeout(fn));
+}
 
 /* ---------- Theme ---------- */
 
@@ -57,22 +67,16 @@ function setupEventListeners() {
     // One turn per click: the class comes off when the CSS animation ends,
     // so its length lives only in popup.css.
     $("#reloadBtn").addEventListener("animationend", () => $("#reloadBtn").classList.remove("spinning"));
-    $("#searchBtn").addEventListener("click", searchIP);
-    $("#searchIP").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") searchIP();
+    $("#searchForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        searchIP();
     });
-    // Clear the red outline once the user edits the address, not on the
-    // same keypress that just flagged it.
-    $("#searchIP").addEventListener("input", () => $("#searchIP").classList.remove("is-error"));
+    // Clear the error once the user edits the address.
+    $("#searchIP").addEventListener("input", () => setSearchError(""));
     $("#themeToggle").addEventListener("click", toggleTheme);
     $("#pasteBtn").addEventListener("click", pasteFromClipboard);
     $("#useMyIpBtn").addEventListener("click", () => {
-        const ip = $("#myIP").dataset.ip;
-        if (!ip) {
-            showToast("Your IP is still loading", "error");
-            return;
-        }
-        $("#searchIP").value = ip;
+        $("#searchIP").value = $("#myIP").dataset.ip;
         searchIP();
     });
     $("#clearHistoryBtn").addEventListener("click", clearHistory);
@@ -93,18 +97,34 @@ const lookupIp = newestOnly((ip) => lookup(ip));
 
 /* ---------- My IP ---------- */
 
+const SKELETON_IP = '<span class="skeleton skeleton-ip"></span>';
+const SKELETON_TEXT = '<span class="skeleton skeleton-text"></span>';
+
+/** Switch the "Your IP address" card between "loading", "ready" and "error". */
+function setMyState(state, status) {
+    const card = $("#myCard");
+    card.dataset.state = state;
+    card.setAttribute("aria-busy", String(state === "loading"));
+    $("#myStatus").textContent = status;
+    // Neither button has an address to work with until the lookup is done.
+    $("#copyBtn").disabled = state !== "ready";
+    $("#useMyIpBtn").disabled = state !== "ready";
+}
+
 async function fetchUserIP() {
-    const ipEl = $("#myIP");
-    ipEl.innerHTML = '<div class="skeleton skeleton-ip"></div>';
-    ipEl.dataset.ip = "";
-    setMyInfo({ location: "—", isp: "—", timezone: "—" });
+    // A refresh keeps the previous answer on screen, dimmed, so the card
+    // doesn't collapse and refill. A failure has nothing worth keeping.
+    if ($("#myCard").dataset.state === "error") {
+        $("#myIP").innerHTML = SKELETON_IP;
+        for (const dd of document.querySelectorAll("#myInfo dd")) dd.innerHTML = SKELETON_TEXT;
+    }
+    setMyState("loading", "Checking…");
 
     const outcome = await lookupMyIp();
     if (!outcome) return; // a newer refresh is on its way
-    if (outcome.error) {
-        console.error("Error fetching IP:", outcome.error);
-        ipEl.textContent = "Unavailable";
-        showToast(lookupErrorText(outcome.error, "Couldn't fetch your IP").toast, "error");
+    if (outcome.error || !outcome.data.ip) {
+        console.error("Error fetching IP:", outcome.error || "no address in the answer");
+        renderMyIPError(outcome.error);
         return;
     }
     renderMyIP(outcome.data);
@@ -112,8 +132,8 @@ async function fetchUserIP() {
 
 function renderMyIP(data) {
     const ipEl = $("#myIP");
-    ipEl.textContent = data.ip || "Unknown";
-    ipEl.dataset.ip = data.ip || "";
+    ipEl.textContent = data.ip;
+    ipEl.dataset.ip = data.ip;
     ipEl.classList.toggle("is-ipv6", isIPv6(data.ip));
 
     setMyInfo({
@@ -121,58 +141,74 @@ function renderMyIP(data) {
         isp: ispName(data) || "Unknown ISP",
         timezone: formatTimezone(data) || "Unknown timezone",
     });
+    // Only screen readers get this one (popup.css): the address is on screen.
+    setMyState("ready", `Your IP address is ${data.ip}`);
 }
 
-function setMyInfo({ location, isp, timezone }) {
-    const grid = $("#myInfo");
-    grid.querySelector('[data-field="location"]').textContent = location;
-    grid.querySelector('[data-field="isp"]').textContent = isp;
-    grid.querySelector('[data-field="timezone"]').textContent = timezone;
+function renderMyIPError(error) {
+    const ipEl = $("#myIP");
+    ipEl.dataset.ip = "";
+    ipEl.classList.remove("is-ipv6");
+    ipEl.innerHTML = `<span class="ip-error">${escapeHTML(lookupErrorText(error))}</span>`;
+    setMyInfo({ location: "—", isp: "—", timezone: "—" });
+    setMyState("error", "Unavailable");
+}
+
+function setMyInfo(fields) {
+    for (const [name, text] of Object.entries(fields)) {
+        $(`#myInfo [data-field="${name}"]`).textContent = text;
+    }
 }
 
 /* ---------- Search ---------- */
+
+/** Show `message` under the search box and mark it invalid, or clear both with "". */
+function setSearchError(message) {
+    $("#searchError").textContent = message;
+    $("#searchIP").classList.toggle("is-error", !!message);
+    $("#searchIP").setAttribute("aria-invalid", String(!!message));
+}
 
 async function searchIP() {
     const input = $("#searchIP");
     const ip = input.value.trim();
 
-    if (!ip) {
-        input.classList.add("is-error");
-        showToast("Enter an IP first", "error");
-        return;
-    }
-
     if (!isValidIP(ip)) {
-        input.classList.add("is-error");
-        showToast("Invalid IP format", "error");
+        setSearchError(ip ? "That isn't a valid IPv4 or IPv6 address." : "Enter an IP address first.");
+        input.focus();
         return;
     }
 
-    input.classList.remove("is-error");
-    const result = $("#searchResult");
-    result.classList.remove("hidden");
-    result.innerHTML = '<div class="skeleton skeleton-ip"></div>';
+    setSearchError("");
+    renderResultLoading(ip);
+    const clears = historyClears;
 
     const outcome = await lookupIp(ip);
     if (!outcome) return; // a newer search is on its way
     if (outcome.error) {
         console.error("Error fetching IP details:", outcome.error);
-        const text = lookupErrorText(outcome.error);
-        result.innerHTML = `<dl class="dl"><dt>Error</dt><dd class="muted">${escapeHTML(text.detail)}</dd></dl>`;
-        showToast(text.toast, "error");
+        renderResultCard(ip, `<p class="muted">${escapeHTML(lookupErrorText(outcome.error))}</p>`);
         return;
     }
     const data = outcome.data;
     renderResult({ ...data, ip: data.ip || ip });
     // Private and reserved addresses come back with success: false and
-    // no details; there is nothing worth keeping in the history.
-    if (hasLookupData(data)) addToHistory(data);
+    // no details; there is nothing worth keeping in the history. Nor does a
+    // lookup come back into a history that was cleared while it was running.
+    if (hasLookupData(data) && clears === historyClears) addToHistory(data);
+}
+
+const RESULT_LABELS = ["Location", "Network", "Timezone", "Coords"];
+
+/** The result card at its usual size, with the address filled in and the rest pending. */
+function renderResultLoading(ip) {
+    const rows = RESULT_LABELS.map((label) => row(label, SKELETON_TEXT));
+    renderResultCard(ip, `<dl class="dl">${rows.join("")}</dl>`);
+    $("#searchResult").setAttribute("aria-busy", "true");
 }
 
 function renderResult(data) {
-    const ip = data.ip || "";
     const code = (data.country_code || "").toUpperCase();
-    const ipClass = isIPv6(ip) ? "result-ip is-ipv6" : "result-ip";
 
     const locText = formatLocation(data);
     const networkText = formatNetwork(data);
@@ -193,20 +229,29 @@ function renderResult(data) {
 
     let body;
     if (!hasLookupData(data)) {
-        body = `<div class="dl"><dd class="muted">No location data. Private and reserved ranges (192.168.x.x, 10.x.x.x, ::1, …) aren't on the public map.</dd></div>`;
+        body = `<p class="muted">No location data. Private and reserved ranges (192.168.x.x, 10.x.x.x, ::1, …) aren't on the public map.</p>`;
     } else if (rows.length) {
         body = `<dl class="dl">${rows.join("")}</dl>`;
     } else {
-        body = `<div class="dl"><dd class="muted">No additional information available for this IP.</dd></div>`;
+        body = `<p class="muted">No additional information available for this IP.</p>`;
     }
 
     const badge = code ? `<span class="result-badge">${escapeHTML(code)}</span>` : "";
 
-    $("#searchResult").innerHTML = `
+    renderResultCard(data.ip, body, badge);
+}
+
+function renderResultCard(ip, body, badge = "") {
+    const result = $("#searchResult");
+    const ipClass = isIPv6(ip) ? "result-ip is-ipv6" : "result-ip";
+    result.classList.remove("hidden");
+    result.setAttribute("aria-busy", "false");
+    const copyHadFocus = document.activeElement?.id === "copyResultBtn";
+    result.innerHTML = `
         <div class="result-header">
             <span class="${ipClass}">${escapeHTML(ip)}</span>
             ${badge}
-            <button class="icon-btn" id="copyResultBtn" title="Copy IP">
+            <button class="icon-btn" id="copyResultBtn" title="Copy IP" aria-label="Copy this IP">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -217,6 +262,7 @@ function renderResult(data) {
     `;
 
     $("#copyResultBtn").addEventListener("click", () => copyToClipboard(ip));
+    if (copyHadFocus) $("#copyResultBtn").focus();
 }
 
 function row(label, valueHTML) {
@@ -251,16 +297,17 @@ function renderHistory() {
     }
 
     wrap.classList.remove("hidden");
+    const focusedIp = list.contains(document.activeElement) ? document.activeElement.dataset.ip : "";
     list.innerHTML = items
         .map((h) => {
             const code = (h.country_code || "").toUpperCase();
             const badge = code ? escapeHTML(code) : "??";
-            const loc = [h.city, h.country_name].filter(Boolean).join(", ") || "Unknown";
-            return `<div class="history-item" data-ip="${escapeHTML(h.ip)}">
+            const loc = h.city || h.country_name || "Unknown";
+            return `<button class="history-item" data-ip="${escapeHTML(h.ip)}" title="${escapeHTML(`${h.ip} · ${loc}`)}">
                 <span class="history-flag">${badge}</span>
                 <span class="history-ip">${escapeHTML(h.ip)}</span>
                 <span class="history-loc">${escapeHTML(loc)}</span>
-            </div>`;
+            </button>`;
         })
         .join("");
 
@@ -269,17 +316,16 @@ function renderHistory() {
             $("#searchIP").value = el.dataset.ip;
             searchIP();
         });
+        if (el.dataset.ip === focusedIp) el.focus();
     });
 }
 
+let historyClears = 0;
 function clearHistory() {
-    if (getHistory().length === 0) {
-        showToast("No history to clear");
-        return;
-    }
+    historyClears++;
     localStorage.removeItem(HISTORY_KEY);
-    $("#searchResult").classList.add("hidden");
     renderHistory();
+    $("#searchIP").focus(); // the Clear button is gone along with the list
     showToast("History cleared");
 }
 
@@ -307,7 +353,7 @@ async function pasteFromClipboard() {
             return;
         }
         $("#searchIP").value = text;
-        $("#searchIP").classList.remove("is-error");
+        setSearchError("");
         $("#searchIP").focus();
     } catch (err) {
         console.error("Paste failed:", err);

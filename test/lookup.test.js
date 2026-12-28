@@ -197,15 +197,10 @@ test("newestOnly drops answers that a newer call has overtaken", async () => {
     assert.deepEqual(await run(1, boom), { error: boom });
 });
 
-test("a timed-out lookup names the host it was waiting for", () => {
-    const timeout = Object.assign(new Error("t"), { name: "TimeoutError" });
-    assert.deepEqual(lookupErrorText(timeout), {
-        toast: "Lookup timed out",
-        detail: `${API_HOST} didn't answer in time. Please try again.`,
-    });
+test("lookupErrorText tells a timeout from other failures", () => {
+    const timeout = Object.assign(new Error("signal timed out"), { name: "TimeoutError" });
     assert.equal(API_HOST, new URL(API_BASE).hostname);
-    assert.deepEqual(lookupErrorText(new Error("HTTP 500"), "Couldn't fetch your IP"), {
-        toast: "Couldn't fetch your IP",
-        detail: "Lookup failed. Please try again.",
-    });
+    assert.equal(lookupErrorText(timeout), `${API_HOST} didn't answer in time. Please try again.`);
+    assert.match(lookupErrorText(new Error("HTTP 500")), /^Couldn't get an answer/);
+    assert.match(lookupErrorText(undefined), /^Couldn't get an answer/);
 });
