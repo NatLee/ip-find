@@ -39,12 +39,11 @@ export function newestOnly(fn) {
     };
 }
 
-/** Text for a failed lookup: a short toast and a sentence for the result card. */
-export function lookupErrorText(error, toast = "Lookup failed") {
-    if (error?.name === "TimeoutError") {
-        return { toast: "Lookup timed out", detail: `${API_HOST} didn't answer in time. Please try again.` };
-    }
-    return { toast, detail: "Lookup failed. Please try again." };
+/** What to tell the user about a failed lookup. */
+export function lookupErrorText(error) {
+    return error?.name === "TimeoutError"
+        ? `${API_HOST} didn't answer in time. Please try again.`
+        : `Couldn't get an answer from ${API_HOST}. Please try again.`;
 }
 
 /* ---------- Validation ---------- */

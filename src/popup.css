@@ -5,11 +5,12 @@
     --border: rgba(0, 0, 0, 0.08);
     --border-strong: rgba(0, 0, 0, 0.14);
     --text: #0a0a0a;
-    --text-muted: #71717a;
-    --text-faint: #a1a1aa;
+    --text-muted: #52525b;
+    --text-faint: #71717a;
     --focus-ring: rgba(0, 0, 0, 0.12);
     --live: #16a34a;
     --danger: #dc2626;
+    --danger-fill: #dc2626;
     --radius: 6px;
     --radius-sm: 4px;
 }
@@ -22,7 +23,7 @@
     --border-strong: rgba(255, 255, 255, 0.16);
     --text: #fafafa;
     --text-muted: #a1a1aa;
-    --text-faint: #52525b;
+    --text-faint: #8b8b95;
     --focus-ring: rgba(255, 255, 255, 0.18);
     --live: #22c55e;
     --danger: #ef4444;
@@ -45,11 +46,24 @@ html, body {
     overflow-x: hidden;
 }
 
+/* Chrome caps a popup at 600px. The app stays inside that and the Recent
+   list gives way first, so the footer never scrolls out of view. */
 .app {
-    padding: 14px;
+    padding: 12px;
+    max-height: 600px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
+}
+
+.app > * {
+    flex-shrink: 0;
+}
+
+.app > .section-lookup {
+    flex-shrink: 1;
+    min-height: 0;
+    overflow-y: auto; /* last resort, when even a short Recent list doesn't fit */
 }
 
 /* --- Header --- */
@@ -81,10 +95,14 @@ html, body {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 12px 14px;
+    padding: 11px 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
+}
+
+.section > * {
+    flex-shrink: 0;
 }
 
 .section-title {
@@ -97,6 +115,15 @@ html, body {
     letter-spacing: 0;
 }
 
+.section-title h2 {
+    font: inherit;
+}
+
+.section-title .status,
+.section-title .text-btn {
+    margin-left: auto;
+}
+
 .live-dot {
     width: 6px;
     height: 6px;
@@ -106,13 +133,41 @@ html, body {
     flex-shrink: 0;
 }
 
+/* The dot is green only for an address that has just been confirmed. */
+[data-state="loading"] .live-dot {
+    background: var(--text-faint);
+    box-shadow: none;
+    animation: pulse 1.2s ease-in-out infinite;
+}
+
+[data-state="error"] .live-dot {
+    background: var(--danger);
+    box-shadow: none;
+}
+
+[data-state="ready"] .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+[data-state="loading"] .ip-value,
+[data-state="loading"] .dl dd {
+    opacity: 0.55;
+}
+
 /* --- IP display --- */
 .ip-display {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-top: -2px;
+    /* Two lines of a long IPv6 address, so the card keeps one height. */
+    min-height: 37px;
+    margin-block: -4px;
 }
 
 .ip-value {
@@ -133,6 +188,16 @@ html, body {
     line-height: 1.3;
 }
 
+.ip-error {
+    display: block;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 12px;
+    letter-spacing: 0;
+    line-height: 1.4;
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
 .ip-actions {
     display: flex;
     gap: 2px;
@@ -143,7 +208,7 @@ html, body {
 .dl {
     display: grid;
     grid-template-columns: 64px 1fr;
-    row-gap: 6px;
+    row-gap: 4px;
     column-gap: 12px;
     padding-top: 10px;
     border-top: 1px solid var(--border);
@@ -162,8 +227,10 @@ html, body {
     word-break: break-word;
 }
 
-.dl dd.muted {
+.result .muted {
     color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
 }
 
 .dl dd .mono {
@@ -202,6 +269,13 @@ html, body {
     width: 14px;
     height: 14px;
     stroke-width: 1.75;
+}
+
+.icon-btn:disabled,
+.text-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
 }
 
 .icon-btn:hover {
@@ -298,41 +372,61 @@ html, body {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
 }
 
-/* --- Chips (text-button row) --- */
-.chip-row {
+.input-wrap {
+    position: relative;
     display: flex;
-    gap: 14px;
-    align-items: center;
+    flex: 1;
+    min-width: 0;
 }
 
-.chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 0;
+.input-wrap .input {
+    padding-right: 34px;
+}
+
+.input-wrap .icon-btn {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+}
+
+.field-error {
+    margin-top: -4px;
+    font-size: 11.5px;
+    color: var(--danger);
+}
+
+.field-error:empty {
+    display: none;
+}
+
+/* --- Text buttons --- */
+.text-btn {
+    padding: 2px 4px;
+    margin: -2px -4px;
     border: none;
+    border-radius: 3px;
     background: transparent;
     color: var(--text-muted);
-    font-size: 11.5px;
-    font-weight: 400;
+    font: inherit;
     cursor: pointer;
     transition: color 0.12s ease;
-    font-family: inherit;
 }
 
-.chip svg {
-    width: 11px;
-    height: 11px;
-    stroke-width: 1.75;
-    opacity: 0.7;
-}
-
-.chip:hover {
+.text-btn:hover {
     color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
-.chip:hover svg {
-    opacity: 1;
+/* --- Keyboard focus --- */
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+}
+
+.history-item:focus-visible {
+    outline-offset: -2px;
 }
 
 /* --- Result --- */
@@ -343,8 +437,7 @@ html, body {
     border-radius: var(--radius-sm);
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    animation: fadeIn 0.18s ease;
+    gap: 6px;
     overflow: hidden;
 }
 
@@ -394,9 +487,14 @@ html, body {
 .history {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     padding-top: 10px;
     border-top: 1px solid var(--border);
+}
+
+.section > .history {
+    flex-shrink: 1;
+    min-height: 74px;
 }
 
 .history-list {
@@ -419,10 +517,15 @@ html, body {
     grid-template-columns: 28px 1fr auto;
     align-items: center;
     gap: 10px;
-    padding: 5px 6px;
+    flex-shrink: 0;
+    padding: 4px 6px;
+    border: none;
     border-radius: 3px;
+    background: transparent;
     cursor: pointer;
+    font: inherit;
     font-size: 12px;
+    text-align: left;
     color: var(--text-muted);
     transition: background 0.12s ease, color 0.12s ease;
 }
@@ -528,7 +631,7 @@ html, body {
 }
 
 .toast.is-error {
-    background: var(--danger);
+    background: var(--danger-fill);
     color: #ffffff;
 }
 
@@ -551,8 +654,15 @@ html, body {
 }
 
 .skeleton-ip {
+    display: block;
     height: 22px;
-    width: 55%;
+    width: 65%;
+}
+
+.skeleton-text {
+    display: inline-block;
+    height: 10px;
+    width: 60%;
 }
 
 /* --- Utilities --- */
@@ -566,12 +676,21 @@ html, body {
     to { transform: rotate(360deg); }
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-2px); }
-    to { opacity: 1; transform: translateY(0); }
+@keyframes pulse {
+    50% { opacity: 0.35; }
 }
 
 @keyframes shimmer {
     from { background-position: 200% 0; }
     to { background-position: -200% 0; }
+}
+
+/* The refresh icon still gets its (instant) animationend, so popup.js can
+   take the class off again. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

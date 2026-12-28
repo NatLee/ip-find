@@ -28,24 +28,25 @@
             </button>
         </header>
 
-        <section class="section">
+        <!-- The markup below is the loading state: it is what the popup shows
+             in its first frame, before popup.js asks the API for anything. -->
+        <section class="section" id="myCard" data-state="loading" aria-busy="true">
             <div class="section-title">
                 <span class="live-dot"></span>
-                <span>Your IP address</span>
+                <h2>Your IP address</h2>
+                <span class="status" id="myStatus" role="status">Checking…</span>
             </div>
 
             <div class="ip-display">
-                <div class="ip-value" id="myIP">
-                    <div class="skeleton skeleton-ip"></div>
-                </div>
+                <div class="ip-value" id="myIP"><span class="skeleton skeleton-ip"></span></div>
                 <div class="ip-actions">
-                    <button id="copyBtn" class="icon-btn" title="Copy IP" aria-label="Copy IP">
+                    <button id="copyBtn" class="icon-btn" title="Copy IP" aria-label="Copy your IP" disabled>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                         </svg>
                     </button>
-                    <button id="reloadBtn" class="icon-btn" title="Refresh" aria-label="Refresh">
+                    <button id="reloadBtn" class="icon-btn" title="Check again" aria-label="Check your IP again">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M23 4v6h-6"></path>
                             <path d="M1 20v-6h6"></path>
@@ -58,65 +59,55 @@
 
             <dl class="dl" id="myInfo">
                 <dt>Location</dt>
-                <dd data-field="location">—</dd>
+                <dd data-field="location"><span class="skeleton skeleton-text"></span></dd>
                 <dt>Network</dt>
-                <dd data-field="isp">—</dd>
+                <dd data-field="isp"><span class="skeleton skeleton-text"></span></dd>
                 <dt>Timezone</dt>
-                <dd data-field="timezone">—</dd>
+                <dd data-field="timezone"><span class="skeleton skeleton-text"></span></dd>
             </dl>
         </section>
 
-        <section class="section">
+        <section class="section section-lookup">
             <div class="section-title">
-                <span>Look up an IP</span>
+                <h2><label for="searchIP">Look up an IP</label></h2>
+                <button class="text-btn" id="useMyIpBtn" title="Look up my own IP" disabled>Use my IP</button>
             </div>
 
-            <div class="search-row">
-                <input
-                    type="text"
-                    id="searchIP"
-                    class="input"
-                    placeholder="8.8.8.8 or 2001:4860:4860::8888"
-                    autocomplete="off"
-                    spellcheck="false"
-                />
-                <button id="searchBtn" class="btn-primary" title="Search" aria-label="Search">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <form class="search-row" id="searchForm" novalidate>
+                <div class="input-wrap">
+                    <input
+                        type="text"
+                        id="searchIP"
+                        class="input"
+                        placeholder="8.8.8.8 or 2001:4860:4860::8888"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        aria-describedby="searchError"
+                    />
+                    <button type="button" class="icon-btn" id="pasteBtn" title="Paste from clipboard" aria-label="Paste from clipboard">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                        </svg>
+                    </button>
+                </div>
+                <button type="submit" id="searchBtn" class="btn-primary" title="Look up" aria-label="Look up">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="8"></circle>
                         <path d="m21 21-4.3-4.3"></path>
                     </svg>
                 </button>
-            </div>
+            </form>
+            <p class="field-error" id="searchError" role="alert"></p>
 
-            <div class="chip-row">
-                <button class="chip" id="pasteBtn" title="Paste from clipboard">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-                    </svg>
-                    Paste
-                </button>
-                <button class="chip" id="useMyIpBtn" title="Use my IP">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="9"></circle>
-                        <circle cx="12" cy="12" r="2.5"></circle>
-                    </svg>
-                    My IP
-                </button>
-                <button class="chip" id="clearHistoryBtn" title="Clear history">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 6h18"></path>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
-                        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    </svg>
-                    Clear
-                </button>
-            </div>
-
-            <div id="searchResult" class="result hidden"></div>
+            <div id="searchResult" class="result hidden" aria-live="polite"></div>
 
             <div id="historyWrap" class="history hidden">
-                <div class="section-title">Recent</div>
+                <div class="section-title">
+                    <h2>Recent</h2>
+                    <button class="text-btn" id="clearHistoryBtn" title="Clear recent lookups">Clear</button>
+                </div>
                 <div id="history" class="history-list"></div>
             </div>
         </section>
