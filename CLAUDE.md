@@ -6,8 +6,7 @@
 - [`test/`](test/) — `node:test` unit tests; [`scripts/check-extension.js`](scripts/check-extension.js) — manifest / file / permission checks.
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — runs `npm test` and `npm run check` on every PR and push to `master`.
 - [`package.sh`](package.sh) — local build helper; produces `dist/ip-find-v<version>.zip`.
-- [`release.sh`](release.sh) / [`release.ps1`](release.ps1) — tag the current commit with `v<version>` from the manifest and push it.
-- [`.github/workflows/release.yml`](.github/workflows/release.yml) — CI that builds the ZIP (and optionally CRX) on tag push, then drafts a GitHub Release.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — releases a new manifest version when it reaches `master`: builds the ZIP (and optionally CRX), publishes a GitHub Release, and optionally uploads to the Chrome Web Store.
 - [`PRIVACY.md`](PRIVACY.md) — privacy policy linked from the Chrome Web Store listing.
 
 ## Checks
@@ -25,23 +24,13 @@ Run `npm test` and `npm run check` (Node 20+, no install step) before committing
 
 ## Releasing
 
-After the version bump is committed and pushed to `master`, cut a release by running the helper for your shell — **do not hand-craft the `git tag` / `git push` commands**:
+Merging a version bump into `master` is the release: **don't create tags or GitHub Releases by hand.** On every push to `master`, [`.github/workflows/release.yml`](.github/workflows/release.yml) compares the version in [`src/manifest.json`](src/manifest.json) with the tags. If `v<version>` doesn't exist yet, it:
 
-- macOS / Linux / WSL / Git Bash: `./release.sh`
-- Windows PowerShell: `./release.ps1`
+- Runs the tests and builds `ip-find-v<version>.zip` (and a signed `.crx` if the `CRX_PRIVATE_KEY` secret is set).
+- Publishes a GitHub Release with the files attached, which creates the tag on that commit.
+- Uploads the ZIP to the Chrome Web Store and submits it for review, if the repo has the `CWS_*` settings described in the README ([`scripts/store-publish.mjs`](scripts/store-publish.mjs)).
 
-Both scripts perform the same checks before doing anything:
-
-1. Read the version from [`src/manifest.json`](src/manifest.json) and derive the tag `v<version>`.
-2. Refuse to run if the working tree has uncommitted changes.
-3. Refuse to run if `v<version>` already exists locally **or** on the remote — that means the manifest version wasn't bumped, and you should bump it first.
-4. Create the tag on the current `HEAD` and push it to `origin` (override with `REMOTE=upstream ./release.sh` or `$env:REMOTE='upstream'; ./release.ps1`).
-
-Pushing the tag triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which:
-
-- Builds `ip-find-v<version>.zip` (and a signed `.crx` if the `CRX_PRIVATE_KEY` secret is set).
-- Drafts a GitHub Release with the artifacts attached.
-- Surfaces a workflow warning if the pushed git tag doesn't match the manifest version.
+A version that already has a tag is left alone, so a push without a bump releases nothing. Running the workflow by hand only builds the files as an artifact.
 
 ## Line endings
 
