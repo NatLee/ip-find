@@ -1,20 +1,20 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
-    <img src="docs/images/hero-light.webp" alt="IP Find: click the toolbar button and a popup shows your public IP with its location, network and local time, plus a box to look up any other IP">
+    <img src="docs/images/hero-light.webp" alt="IP Find: a popup shows your public IP 203.0.113.42 pinned on a dot-matrix world map, with its location, network and local time, and a box to look up any other IP">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/NatLee/ip-find-chrome-extension/actions/workflows/ci.yml"><img src="https://github.com/NatLee/ip-find-chrome-extension/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/NatLee/ip-find/actions/workflows/ci.yml"><img src="https://github.com/NatLee/ip-find/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://chromewebstore.google.com/detail/ip-find/mjajkngihnkkbddplmehnaccpkelpeem"><img src="https://img.shields.io/chrome-web-store/v/mjajkngihnkkbddplmehnaccpkelpeem?label=Chrome%20Web%20Store" alt="Chrome Web Store version"></a>
   <a href="https://chromewebstore.google.com/detail/ip-find/mjajkngihnkkbddplmehnaccpkelpeem"><img src="https://img.shields.io/chrome-web-store/users/mjajkngihnkkbddplmehnaccpkelpeem" alt="Chrome Web Store users"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/NatLee/ip-find-chrome-extension" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/NatLee/ip-find" alt="License: MIT"></a>
 </p>
 
 IP Find is a small browser extension for Chrome and Edge that answers "what's my IP?" in one click. Open
-the popup and it shows your public IPv4 or IPv6 address with its city, network and local time. Type or
-paste any other address to see its location, ISP and AS number, timezone and a map link. It is plain
+the popup and it shows your public IPv4 or IPv6 address, lit up on a dot-matrix world map, with its
+city, network and local time. Type or paste any other address to see the same for it. It is plain
 JavaScript with no dependencies and only two permissions, both for the clipboard. Location data comes
 from [geoiplookup.io](https://geoiplookup.io).
 
@@ -25,7 +25,7 @@ Edge can install it from the same page once you turn on *Allow extensions from o
 
 **From source** (to try a change before it is in the store):
 
-1. Clone this repo: `git clone https://github.com/NatLee/ip-find-chrome-extension.git`
+1. Clone this repo: `git clone https://github.com/NatLee/ip-find.git`
 2. Open `chrome://extensions` (or `edge://extensions`) and switch on **Developer mode**.
 3. Click **Load unpacked** and pick the `src` folder.
 
@@ -38,21 +38,22 @@ Click the IP Find button in the toolbar (pin it from the puzzle-piece menu if yo
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/popup-dark.png">
-    <img src="docs/images/popup-light.png" width="380" alt="The IP Find popup: your IP 203.0.113.42 in Taipei at the top, a lookup of 8.8.8.8 showing Mountain View, Google LLC AS15169, America/Los_Angeles and coordinates, and three recent lookups at the bottom">
+    <img src="docs/images/popup-light.png" width="380" alt="The IP Find popup on its Lookup tab: 8.8.8.8 lit up on the west coast of North America on the dot-matrix map, then Mountain View, Google LLC AS15169, America/Los_Angeles and coordinates, and three recent lookups at the bottom">
   </picture>
 </p>
-<p align="center"><sub>A real screenshot. The "Your IP address" card shows an example address from the documentation range instead of a real one.</sub></p>
+<p align="center"><sub>A real screenshot. The <i>Your IP</i> tab shows an example address from the documentation range instead of a real one.</sub></p>
 
-- **Your IP address**: the popup opens right away and fills in your address, location, network and local
-  time as soon as the lookup answers. The dot turns green once the address is confirmed. Use the copy button to put the address on the clipboard, or the refresh button to check again (handy after
-  you switch VPN or Wi-Fi).
-- **Look up an IP**: type or paste an IPv4 or IPv6 address and press Enter or the search button.
-  The clipboard button in the box pastes an address and *Use my IP* looks up your own. The result shows
-  the location, the network (ISP and AS number), the timezone with its current time, and coordinates.
-  Click the coordinates to open them in Google Maps.
-- **Recent** keeps your last 6 lookups. Click one to run it again, or press *Clear* next to it to forget them.
-- The sun/moon button switches between light and dark. By default the popup follows your system
-  theme.
+- **Your IP**: the popup opens right away and fills in your address as soon as the lookup answers:
+  the dot it falls on lights up on the world map, and below it are the location, the network (ISP and
+  AS number), the timezone with its current time, and the coordinates. Click the coordinates to open
+  them in Google Maps. *Copy* puts the address on the clipboard and *Refresh* checks again (handy
+  after you switch VPN or Wi-Fi).
+- **Look up an IP**: type or paste an IPv4 or IPv6 address in the box at the top and press Enter or
+  *Find*. *Paste* fills the box from the clipboard. The answer opens in a *Lookup* tab on the same
+  card; the *Your IP* tab takes you back, and the target on the map moves between the two places.
+- **Recent lookups** keeps your last 6. Click one to run it again, or press *Clear* next to it to forget them.
+- The button in the top right corner switches between light and dark. By default the popup follows
+  your system theme.
 
 Private and reserved addresses (192.168.x.x, 10.x.x.x, ::1 and so on) have no public location, so IP
 Find says so instead of showing an empty card.
@@ -98,26 +99,35 @@ CI runs both on every pull request.
 src/
 ├── manifest.json   Manifest V3: popup, icons and the two clipboard permissions
 ├── popup.html      the popup
-├── popup.css       styles, light and dark
-├── popup.js        DOM, events, history, clipboard
+├── tokens.css      typeface, sizes and colours, light and dark
+├── popup.css       the popup's layout and components
+├── popup.js        DOM, events, tabs, history, clipboard
 ├── lookup.js       pure helpers: validation, API URL, formatting a response
+├── worldmap.js     pure helpers: which dot of the map an address falls on
+├── world.js        the map's dot grid, written by scripts/render-world.mjs
+├── fonts/          Departure Mono and its licence
 └── icons/          16, 32, 48 and 128 px, rendered from assets/icon.svg
 assets/icon.svg               the one source of the icon
 scripts/check-extension.js    the checks behind `npm run check` (policy: scripts/extension-policy.json)
 scripts/render-icons.mjs      renders the icon into every size the manifest lists
+scripts/render-world.mjs      turns land outlines into the dot grid in src/world.js
 scripts/lib/browser.mjs       starts Edge/Chrome for the image scripts
-docs/images/src/              sources for the README images
+docs/images/src/              sources for the README and Web Store images
 ```
 
 To change the icon, edit `assets/icon.svg` and run `node scripts/render-icons.mjs`. It writes every PNG
 the manifest lists, at the size each entry names.
 
+The world map is a grid of dots in `src/world.js`. To change its size or the area it covers, edit the
+constants at the top of `scripts/render-world.mjs` and run it on Natural Earth's land outlines (the
+script's header says where to get them).
+
 The README and Web Store images come from the real popup. `node docs/images/src/popup-screenshots.mjs`
-takes the popup screenshots, then renders the banner (`hero.html`) and the 1280×800 Web Store
-screenshots (`store.html`, into `docs/images/store/`) around them. `privacy.html` is rendered with a
-headless browser; the command is in the file's header. The image and icon scripts
-use Edge or Chrome, whichever is installed (set `BROWSER` to pick one), and load the extension through
-the DevTools protocol.
+takes the popup screenshots, then renders the banner (`hero.html`), the 1280×800 Web Store
+screenshots (`store.html`, into `docs/images/store/`) and the privacy diagram (`privacy.html`). Those
+pages use the popup's own `src/tokens.css`, so they follow its typeface and colours. The image and
+icon scripts use Edge or Chrome, whichever is installed (set `BROWSER` to pick one), and load the
+extension through the DevTools protocol.
 
 ### Packaging and releases
 
@@ -141,4 +151,7 @@ commit it.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The popup's typeface is [Departure Mono](https://departuremono.com) by Helena Zhang,
+bundled under the SIL Open Font License ([src/fonts/DepartureMono-LICENSE.txt](src/fonts/DepartureMono-LICENSE.txt)).
+The map is drawn from [Natural Earth](https://www.naturalearthdata.com) land outlines, which are in the
+public domain.

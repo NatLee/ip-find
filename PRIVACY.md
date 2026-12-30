@@ -1,6 +1,6 @@
 # Privacy Policy — IP Find
 
-**Last updated:** 2026-11-03
+**Last updated:** 2026-12-30
 
 ## Overview
 
@@ -13,7 +13,7 @@ There is no analytics, no telemetry, no advertising, and no backend server opera
 When you use the extension, the following network requests are made **directly from your browser**:
 
 1. **Your own IP lookup** — opening the popup sends one request to `https://json.geoiplookup.io/` to retrieve your public IP address and approximate location.
-2. **Manual lookups** — when you click *Search*, the extension sends the IP you typed to `https://json.geoiplookup.io/<ip>` to retrieve information about it.
+2. **Manual lookups** — when you click *Find*, the extension sends the IP you typed to `https://json.geoiplookup.io/<ip>` to retrieve information about it.
 
 These requests are subject to [geoiplookup.io's own privacy policy](https://geoiplookup.io/privacy). The developer of IP Find does not see, log, or proxy any of this traffic.
 
@@ -49,12 +49,12 @@ Both actions are user-initiated. The extension never reads or writes the clipboa
 ## Source code
 
 The extension is open source under the MIT license. You can audit the full source code at:
-<https://github.com/NatLee/ip-find-chrome-extension>
+<https://github.com/NatLee/ip-find>
 
 ## Contact
 
 Questions or concerns? Please open an issue at:
-<https://github.com/NatLee/ip-find-chrome-extension/issues>
+<https://github.com/NatLee/ip-find/issues>
 
 ## Changes to this policy
 
@@ -111,12 +111,12 @@ popup 裡的連結都是一般連結，只有在您點擊時才會開新分頁�
 ### 原始碼
 
 本擴充功能採用 MIT 授權釋出，完整原始碼可於下列網址檢視：
-<https://github.com/NatLee/ip-find-chrome-extension>
+<https://github.com/NatLee/ip-find>
 
 ### 聯絡方式
 
 如有疑問或建議，請於下列網址開立 issue：
-<https://github.com/NatLee/ip-find-chrome-extension/issues>
+<https://github.com/NatLee/ip-find/issues>
 
 ### 政策異動
 

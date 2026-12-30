@@ -1,33 +1,35 @@
 import {
     lookupUrl,
-    isIPv6,
     isValidIP,
-    formatLocation,
-    ispName,
-    formatNetwork,
-    formatTimezone,
-    formatCoords,
     hasLookupData,
+    lookupFacts,
     historyEntry,
     addHistoryEntry,
     escapeHTML,
     newestOnly,
     lookupErrorText,
 } from "./lookup.js";
+import { gridSize, cellAt, landPath } from "./worldmap.js";
 
 const HISTORY_KEY = "ipfind_history";
 const THEME_KEY = "ipfind_theme";
 const HISTORY_LIMIT = 6;
 const LOOKUP_TIMEOUT_MS = 10000;
 const TOAST_MS = 1600;
+/** Shown for a fact the API left out. */
+const NO_VALUE = "—";
+const SKELETON = '<span class="skeleton"></span>';
+const SKELETON_IP = '<span class="skeleton skeleton-ip"></span>';
+const NO_DATA_NOTE = "No location data. Private and reserved ranges (192.168.x.x, 10.x.x.x, ::1, …) aren't on the public map.";
 
 const $ = (sel) => document.querySelector(sel);
 
 document.addEventListener("DOMContentLoaded", () => {
     initTheme();
+    drawMap();
     setupEventListeners();
     renderHistory();
-    afterFirstPaint(fetchUserIP);
+    afterFirstPaint(() => load("me"));
 });
 
 /**
@@ -59,14 +61,14 @@ function toggleTheme() {
 /* ---------- Event listeners ---------- */
 
 function setupEventListeners() {
-    $("#copyBtn").addEventListener("click", () => copyToClipboard($("#myIP").dataset.ip));
+    $("#copyBtn").addEventListener("click", () => copyToClipboard(subjects[active].ip));
     $("#reloadBtn").addEventListener("click", () => {
-        $("#reloadBtn").classList.add("spinning");
-        fetchUserIP();
+        $("#reloadBtn").classList.add("is-working");
+        load(active, subjects[active].query);
     });
-    // One turn per click: the class comes off when the CSS animation ends,
+    // One blink per click: the class comes off when the CSS animation ends,
     // so its length lives only in popup.css.
-    $("#reloadBtn").addEventListener("animationend", () => $("#reloadBtn").classList.remove("spinning"));
+    $("#reloadBtn").addEventListener("animationend", () => $("#reloadBtn").classList.remove("is-working"));
     $("#searchForm").addEventListener("submit", (e) => {
         e.preventDefault();
         searchIP();
@@ -75,11 +77,18 @@ function setupEventListeners() {
     $("#searchIP").addEventListener("input", () => setSearchError(""));
     $("#themeToggle").addEventListener("click", toggleTheme);
     $("#pasteBtn").addEventListener("click", pasteFromClipboard);
-    $("#useMyIpBtn").addEventListener("click", () => {
-        $("#searchIP").value = $("#myIP").dataset.ip;
-        searchIP();
-    });
     $("#clearHistoryBtn").addEventListener("click", clearHistory);
+
+    for (const tab of tabs()) tab.addEventListener("click", () => show(tab.dataset.subject));
+    // Arrow keys move between the tabs, as in any tab list.
+    $(".tabs").addEventListener("keydown", (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        const shown = tabs().filter((t) => !t.hidden);
+        const next = shown[(shown.indexOf(document.activeElement) + step + shown.length) % shown.length];
+        show(next.dataset.subject);
+        next.focus();
+    });
 }
 
 /* ---------- API ---------- */
@@ -90,74 +99,166 @@ async function lookup(ip) {
     return res.json();
 }
 
-// Only the newest call of each reports back, so a slow answer can't
+/* ---------- The two addresses the card can show ---------- */
+
+// "me" is your own address, "lookup" the one you searched for. Each has a tab
+// (data-subject in popup.html) and is one of:
+//   { query, status: "loading", ip, data }   data: the last answer, kept on screen while it is checked again
+//   { query, status: "ready", ip, data }
+//   { query, status: "error", ip, error }
+// `query` is what the API was asked ("" asks for the caller's own address) and
+// `ip` the address to show. "lookup" is null until the first search.
+const subjects = {
+    me: { query: "", status: "loading", ip: "", data: null },
+    lookup: null,
+};
+let active = "me";
+
+// Only the newest call for each subject reports back, so a slow answer can't
 // overwrite a newer one.
-const lookupMyIp = newestOnly(() => lookup());
-const lookupIp = newestOnly((ip) => lookup(ip));
+const fetchers = {
+    me: newestOnly(lookup),
+    lookup: newestOnly(lookup),
+};
 
-/* ---------- My IP ---------- */
+const STATUS_TEXT = {
+    me: (ip) => `Your IP address is ${ip}`,
+    lookup: (ip) => `Details for ${ip}`,
+};
 
-const SKELETON_IP = '<span class="skeleton skeleton-ip"></span>';
-const SKELETON_TEXT = '<span class="skeleton skeleton-text"></span>';
+/** Ask the API about `query` for the subject `name` and show each step. Resolves to the new state, or null if a newer call took over. */
+async function load(name, query = "") {
+    const last = subjects[name];
+    // Checking the same address again keeps the last answer on screen, dimmed,
+    // so the card doesn't empty and refill.
+    const kept = last?.status === "ready" && last.query === query ? last : null;
+    subjects[name] = { query, status: "loading", ip: kept?.ip ?? query, data: kept?.data ?? null };
+    render();
 
-/** Switch the "Your IP address" card between "loading", "ready" and "error". */
-function setMyState(state, status) {
-    const card = $("#myCard");
-    card.dataset.state = state;
-    card.setAttribute("aria-busy", String(state === "loading"));
-    $("#myStatus").textContent = status;
-    // Neither button has an address to work with until the lookup is done.
-    $("#copyBtn").disabled = state !== "ready";
-    $("#useMyIpBtn").disabled = state !== "ready";
+    const outcome = await fetchers[name](query);
+    if (!outcome) return null;
+    const ip = outcome.data?.ip || query;
+    if (outcome.error || !ip) {
+        console.error(`Lookup failed (${query || "own address"}):`, outcome.error || "no address in the answer");
+        subjects[name] = { query, status: "error", ip: query, error: outcome.error };
+    } else {
+        subjects[name] = { query, status: "ready", ip, data: outcome.data };
+    }
+    render();
+    return subjects[name];
 }
 
-async function fetchUserIP() {
-    // A refresh keeps the previous answer on screen, dimmed, so the card
-    // doesn't collapse and refill. A failure has nothing worth keeping.
-    if ($("#myCard").dataset.state === "error") {
-        $("#myIP").innerHTML = SKELETON_IP;
-        for (const dd of document.querySelectorAll("#myInfo dd")) dd.innerHTML = SKELETON_TEXT;
-    }
-    setMyState("loading", "Checking…");
+/** Put the subject `name` on the card. */
+function show(name) {
+    if (!subjects[name]) return;
+    active = name;
+    render();
+}
 
-    const outcome = await lookupMyIp();
-    if (!outcome) return; // a newer refresh is on its way
-    if (outcome.error || !outcome.data.ip) {
-        console.error("Error fetching IP:", outcome.error || "no address in the answer");
-        renderMyIPError(outcome.error);
+/* ---------- Card ---------- */
+
+const tabs = () => [...document.querySelectorAll(".tab")];
+
+function render() {
+    const subject = subjects[active];
+
+    for (const tab of tabs()) {
+        const selected = tab.dataset.subject === active;
+        tab.hidden = !subjects[tab.dataset.subject];
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (selected) $("#panel").setAttribute("aria-labelledby", tab.id);
+    }
+    $("#beacon").dataset.state = subjects.me.status;
+
+    const card = $("#card");
+    card.dataset.state = subject.status;
+    card.setAttribute("aria-busy", String(subject.status === "loading"));
+    $("#copyBtn").disabled = !subject.ip;
+
+    renderAddress(subject);
+    if (subject.status === "error") {
+        renderNote(lookupErrorText(subject.error));
+        $("#status").textContent = "Unavailable";
+    } else if (!subject.data) {
+        renderFacts(null);
+        $("#status").textContent = "Checking…";
+    } else {
+        const facts = lookupFacts(subject.data);
+        if (facts) renderFacts(facts);
+        else renderNote(NO_DATA_NOTE);
+        // Only screen readers get this one (popup.css): the address is on screen.
+        $("#status").textContent = subject.status === "ready" ? STATUS_TEXT[active](subject.ip) : "Checking…";
+    }
+}
+
+function renderAddress({ ip, status }) {
+    const el = $("#ip");
+    el.classList.remove("is-long");
+    if (!ip) {
+        // Your own address isn't known until the first answer, or at all if that failed.
+        if (status === "loading") el.innerHTML = SKELETON_IP;
+        else el.textContent = NO_VALUE;
         return;
     }
-    renderMyIP(outcome.data);
+    el.textContent = ip;
+    // Most IPv6 addresses are wider than the line at the big size.
+    el.classList.toggle("is-long", el.scrollWidth > el.clientWidth);
 }
 
-function renderMyIP(data) {
-    const ipEl = $("#myIP");
-    ipEl.textContent = data.ip;
-    ipEl.dataset.ip = data.ip;
-    ipEl.classList.toggle("is-ipv6", isIPv6(data.ip));
-
-    setMyInfo({
-        location: formatLocation(data) || "Unknown location",
-        isp: ispName(data) || "Unknown ISP",
-        timezone: formatTimezone(data) || "Unknown timezone",
-    });
-    // Only screen readers get this one (popup.css): the address is on screen.
-    setMyState("ready", `Your IP address is ${data.ip}`);
-}
-
-function renderMyIPError(error) {
-    const ipEl = $("#myIP");
-    ipEl.dataset.ip = "";
-    ipEl.classList.remove("is-ipv6");
-    ipEl.innerHTML = `<span class="ip-error">${escapeHTML(lookupErrorText(error))}</span>`;
-    setMyInfo({ location: "—", isp: "—", timezone: "—" });
-    setMyState("error", "Unavailable");
-}
-
-function setMyInfo(fields) {
-    for (const [name, text] of Object.entries(fields)) {
-        $(`#myInfo [data-field="${name}"]`).textContent = text;
+/**
+ * Fill the label/value rows, the country code and the map from `facts`
+ * (lookupFacts() in lookup.js), or show them as pending when it is null.
+ * A fact is text, or an object with `text` and a `mapUrl` to link it to.
+ */
+function renderFacts(facts) {
+    $("#details").dataset.show = "facts";
+    for (const dd of document.querySelectorAll("#facts dd")) {
+        const fact = facts?.[dd.dataset.field];
+        const text = typeof fact === "string" ? fact : fact?.text;
+        if (!facts) dd.innerHTML = SKELETON;
+        else if (fact?.mapUrl) dd.innerHTML = `<a href="${escapeHTML(fact.mapUrl)}" target="_blank" rel="noopener" title="Open in Google Maps">${escapeHTML(text)}</a>`;
+        else dd.textContent = text || NO_VALUE;
+        if (dd.hasAttribute("data-optional")) {
+            dd.hidden = !text;
+            dd.previousElementSibling.hidden = !text;
+        }
     }
+    renderCountry(facts?.country);
+    renderTarget(facts?.coords);
+}
+
+/** Put a message where the facts would be: a failed lookup, or an address with nothing to show. */
+function renderNote(text) {
+    $("#details").dataset.show = "note";
+    $("#note").textContent = text;
+    renderCountry("");
+    renderTarget(null);
+}
+
+function renderCountry(code) {
+    $("#country").textContent = code || "";
+    $("#country").hidden = !code;
+}
+
+/* ---------- World map ---------- */
+
+function drawMap() {
+    const { cols, rows } = gridSize();
+    const svg = $("#mapSvg");
+    svg.setAttribute("viewBox", `0 0 ${cols} ${rows}`);
+    svg.style.setProperty("--cols", cols);
+    svg.style.setProperty("--rows", rows);
+    $("#mapLand").setAttribute("d", landPath());
+}
+
+/** Light the dot at `coords` ({ lat, lng }), or none when the place is unknown. */
+function renderTarget(coords) {
+    $("#map").dataset.located = String(!!coords);
+    if (!coords) return;
+    const { col, row } = cellAt(coords.lat, coords.lng);
+    $("#mapSvg").style.setProperty("--col", col);
+    $("#mapSvg").style.setProperty("--row", row);
 }
 
 /* ---------- Search ---------- */
@@ -180,99 +281,20 @@ async function searchIP() {
     }
 
     setSearchError("");
-    renderResultLoading(ip);
+    active = "lookup";
     const clears = historyClears;
-
-    const outcome = await lookupIp(ip);
-    if (!outcome) return; // a newer search is on its way
-    if (outcome.error) {
-        console.error("Error fetching IP details:", outcome.error);
-        renderResultCard(ip, `<p class="muted">${escapeHTML(lookupErrorText(outcome.error))}</p>`);
-        return;
-    }
-    const data = outcome.data;
-    renderResult({ ...data, ip: data.ip || ip });
+    const answer = await load("lookup", ip);
     // Private and reserved addresses come back with success: false and
     // no details; there is nothing worth keeping in the history. Nor does a
     // lookup come back into a history that was cleared while it was running.
-    if (hasLookupData(data) && clears === historyClears) addToHistory(data);
-}
-
-const RESULT_LABELS = ["Location", "Network", "Timezone", "Coords"];
-
-/** The result card at its usual size, with the address filled in and the rest pending. */
-function renderResultLoading(ip) {
-    const rows = RESULT_LABELS.map((label) => row(label, SKELETON_TEXT));
-    renderResultCard(ip, `<dl class="dl">${rows.join("")}</dl>`);
-    $("#searchResult").setAttribute("aria-busy", "true");
-}
-
-function renderResult(data) {
-    const code = (data.country_code || "").toUpperCase();
-
-    const locText = formatLocation(data);
-    const networkText = formatNetwork(data);
-    const tzText = formatTimezone(data);
-    const coords = formatCoords(data);
-
-    const rows = [];
-    if (locText) rows.push(row("Location", escapeHTML(locText)));
-    if (networkText) rows.push(row("Network", escapeHTML(networkText)));
-    if (tzText) rows.push(row("Timezone", escapeHTML(tzText)));
-    if (coords) {
-        rows.push(row(
-            "Coords",
-            `<a href="${escapeHTML(coords.mapUrl)}" target="_blank" rel="noopener"><span class="mono">${escapeHTML(coords.text)}</span></a>`
-        ));
+    if (answer?.status === "ready" && hasLookupData(answer.data) && clears === historyClears) {
+        addToHistory({ ...answer.data, ip: answer.ip });
     }
-    if (data.postal_code) rows.push(row("Postal", `<span class="mono">${escapeHTML(data.postal_code)}</span>`));
-
-    let body;
-    if (!hasLookupData(data)) {
-        body = `<p class="muted">No location data. Private and reserved ranges (192.168.x.x, 10.x.x.x, ::1, …) aren't on the public map.</p>`;
-    } else if (rows.length) {
-        body = `<dl class="dl">${rows.join("")}</dl>`;
-    } else {
-        body = `<p class="muted">No additional information available for this IP.</p>`;
-    }
-
-    const badge = code ? `<span class="result-badge">${escapeHTML(code)}</span>` : "";
-
-    renderResultCard(data.ip, body, badge);
-}
-
-function renderResultCard(ip, body, badge = "") {
-    const result = $("#searchResult");
-    const ipClass = isIPv6(ip) ? "result-ip is-ipv6" : "result-ip";
-    result.classList.remove("hidden");
-    result.setAttribute("aria-busy", "false");
-    const copyHadFocus = document.activeElement?.id === "copyResultBtn";
-    result.innerHTML = `
-        <div class="result-header">
-            <span class="${ipClass}">${escapeHTML(ip)}</span>
-            ${badge}
-            <button class="icon-btn" id="copyResultBtn" title="Copy IP" aria-label="Copy this IP">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-            </button>
-        </div>
-        ${body}
-    `;
-
-    $("#copyResultBtn").addEventListener("click", () => copyToClipboard(ip));
-    if (copyHadFocus) $("#copyResultBtn").focus();
-}
-
-function row(label, valueHTML) {
-    return `<dt>${escapeHTML(label)}</dt><dd>${valueHTML}</dd>`;
 }
 
 /* ---------- History ---------- */
 
 function addToHistory(data) {
-    if (!data.ip) return;
     const list = addHistoryEntry(getHistory(), historyEntry(data), HISTORY_LIMIT);
     localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
     renderHistory();
@@ -304,7 +326,7 @@ function renderHistory() {
             const badge = code ? escapeHTML(code) : "??";
             const loc = h.city || h.country_name || "Unknown";
             return `<button class="history-item" data-ip="${escapeHTML(h.ip)}" title="${escapeHTML(`${h.ip} · ${loc}`)}">
-                <span class="history-flag">${badge}</span>
+                <span class="history-code">${badge}</span>
                 <span class="history-ip">${escapeHTML(h.ip)}</span>
                 <span class="history-loc">${escapeHTML(loc)}</span>
             </button>`;

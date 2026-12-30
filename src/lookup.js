@@ -149,14 +149,36 @@ export function formatTimezone(data, now = new Date(), locale = undefined) {
     return time ? `${tz} · ${time}` : tz;
 }
 
-/** Coordinates as text plus a Google Maps link, or null when unknown (0,0 counts as unknown). */
+/**
+ * Coordinates as numbers, as text and as a Google Maps link, or null when
+ * unknown (0,0 counts as unknown).
+ */
 export function formatCoords(data) {
     const lat = parseFloat(data.latitude);
     const lng = parseFloat(data.longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
     return {
+        lat,
+        lng,
         text: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
         mapUrl: `${MAP_URL}?q=${lat},${lng}`,
+    };
+}
+
+/**
+ * Everything the card shows about one answer, as text ("" for a part the API
+ * left out), or null when the API had nothing for the address. Your own IP and
+ * a looked-up IP both go through here, so the two always read the same.
+ */
+export function lookupFacts(data, now = new Date(), locale = undefined) {
+    if (!hasLookupData(data)) return null;
+    return {
+        country: String(data.country_code || "").toUpperCase(),
+        location: formatLocation(data),
+        network: formatNetwork(data),
+        timezone: formatTimezone(data, now, locale),
+        postal: data.postal_code ? String(data.postal_code) : "",
+        coords: formatCoords(data),
     };
 }
 
