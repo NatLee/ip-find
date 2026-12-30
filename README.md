@@ -88,7 +88,7 @@ You need Node.js 20 or newer, but only for the checks. The extension itself has 
 dependencies.
 
 ```bash
-npm test         # unit tests for src/lookup.js (node:test)
+npm test         # unit tests (node:test): lookups, the map, the store upload
 npm run check    # manifest, file references, icon sizes, no inline/remote scripts, syntax,
                  # and the permissions and remote hosts allowed by scripts/extension-policy.json
 ```
@@ -111,6 +111,7 @@ assets/icon.svg               the one source of the icon
 scripts/check-extension.js    the checks behind `npm run check` (policy: scripts/extension-policy.json)
 scripts/render-icons.mjs      renders the icon into every size the manifest lists
 scripts/render-world.mjs      turns land outlines into the dot grid in src/world.js
+scripts/store-publish.mjs     uploads a ZIP to the Chrome Web Store and submits it for review
 scripts/lib/browser.mjs       starts Edge/Chrome for the image scripts
 docs/images/src/              sources for the README and Web Store images
 ```
@@ -131,19 +132,37 @@ extension through the DevTools protocol.
 
 ### Packaging and releases
 
-`./package.sh` builds `dist/ip-find-v<version>.zip`, the file you upload to the Chrome Web Store
-(needs `jq` and `zip`).
+Merging a version bump is the release. When `master` gets a `version` in `src/manifest.json` that has
+no `v<version>` tag yet, the [Release workflow](.github/workflows/release.yml) runs the tests, builds
+`ip-find-v<version>.zip`, and publishes a GitHub Release with the ZIP attached, which also creates the
+tag. Pushes that leave the version alone do nothing. So to release: bump `version`, open a pull
+request, merge it.
 
-To release, bump `version` in `src/manifest.json`, commit, and run `./release.sh` (or `./release.ps1` on
-Windows PowerShell). The script tags the commit as `v<version>` and pushes the tag. The
-[Release workflow](.github/workflows/release.yml) then runs the tests, builds the ZIP, and drafts a
-GitHub Release with it attached. If the repo has a `CRX_PRIVATE_KEY` secret, it signs a `.crx` too.
 Running the workflow by hand from the Actions tab builds the same files as a downloadable artifact
-without making a release.
+without releasing anything. `./package.sh` builds the ZIP on your own machine (needs `jq` and `zip`).
 
-The CRX signing key is optional. Create one with `openssl genrsa -out key.pem 2048` and store the whole
-file as the `CRX_PRIVATE_KEY` secret. The key determines the extension ID, so keep it safe and never
-commit it.
+**Chrome Web Store.** The workflow can also upload the ZIP to the store and submit it for review. That
+job stays off until the repo has these three settings (*Settings → Secrets and variables → Actions*):
+
+| Setting | Kind | What it is |
+|---|---|---|
+| `CWS_PUBLISHER_ID` | variable | Your publisher ID, shown under *Account* in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole). Setting it switches the job on. |
+| `CWS_EXTENSION_ID` | variable | The item's ID, the last part of its store URL. |
+| `CWS_SERVICE_ACCOUNT_KEY` | secret | The JSON key of a Google Cloud service account, the whole file. |
+
+To get the key: in a Google Cloud project, enable the *Chrome Web Store API*, create a service account
+(it needs no roles) and add a JSON key to it. Then add the service account's email address under
+*Account* in the Developer Dashboard. Google's guide has the screens:
+[Use the Chrome Web Store API](https://developer.chrome.com/docs/webstore/using-api) and
+[service accounts](https://developer.chrome.com/docs/webstore/service-accounts). Without these settings
+you upload the ZIP from the GitHub Release in the dashboard yourself.
+
+The same upload works from your machine, for example to send a version that was released before the
+settings existed: see the header of [`scripts/store-publish.mjs`](scripts/store-publish.mjs).
+
+A signed `.crx` is optional too. Create a key with `openssl genrsa -out key.pem 2048` and store the
+whole file as the `CRX_PRIVATE_KEY` secret; the release then carries a `.crx` next to the ZIP. The key
+determines the extension ID, so keep it safe and never commit it.
 
 ## Contributors
 
