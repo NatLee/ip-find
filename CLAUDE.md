@@ -2,7 +2,7 @@
 
 ## Repo layout
 
-- [`src/`](src/) — extension source (loaded as the unpacked extension and zipped for distribution). [`src/lookup.js`](src/lookup.js) holds the pure helpers (validation, API URL, formatting) that the unit tests cover; [`src/popup.js`](src/popup.js) is the DOM side.
+- [`src/`](src/) — extension source (loaded as the unpacked extension and zipped for distribution). [`src/lookup.js`](src/lookup.js) and [`src/worldmap.js`](src/worldmap.js) hold the pure helpers (validation, API URL, formatting; which dot of the world map an address falls on) that the unit tests cover; [`src/popup.js`](src/popup.js) is the DOM side. Typeface, sizes and colours live in [`src/tokens.css`](src/tokens.css), which the image pages in `docs/images/src/` use too.
 - [`test/`](test/) — `node:test` unit tests; [`scripts/check-extension.js`](scripts/check-extension.js) — manifest / file / permission checks.
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — runs `npm test` and `npm run check` on every PR and push to `master`.
 - [`package.sh`](package.sh) — local build helper; produces `dist/ip-find-v<version>.zip`.
@@ -12,7 +12,7 @@
 
 ## Checks
 
-Run `npm test` and `npm run check` (Node 20+, no install step) before committing. If you change the permissions in the manifest, or the code starts talking to a new host, update [`scripts/extension-policy.json`](scripts/extension-policy.json) (and `PRIVACY.md` for hosts). The icon PNGs come from [`assets/icon.svg`](assets/icon.svg): edit the SVG and run `node scripts/render-icons.mjs`; never edit the PNGs by hand.
+Run `npm test` and `npm run check` (Node 20+, no install step) before committing. If you change the permissions in the manifest, or the code starts talking to a new host, update [`scripts/extension-policy.json`](scripts/extension-policy.json) (and `PRIVACY.md` for hosts). The icon PNGs come from [`assets/icon.svg`](assets/icon.svg): edit the SVG and run `node scripts/render-icons.mjs`; never edit the PNGs by hand. The same goes for the map grid in [`src/world.js`](src/world.js), which `node scripts/render-world.mjs <land.geojson>` writes. After a change to the popup's look, run `node docs/images/src/popup-screenshots.mjs` to retake every README and Web Store image.
 
 ## Versioning
 
