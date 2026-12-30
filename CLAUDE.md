@@ -30,7 +30,7 @@ Merging a version bump into `master` is the release: **don't create tags or GitH
 - Publishes a GitHub Release with the files attached, which creates the tag on that commit.
 - Uploads the ZIP to the Chrome Web Store and submits it for review, if the repo has the `CWS_*` settings described in the README ([`scripts/store-publish.mjs`](scripts/store-publish.mjs)).
 
-A version that already has a tag is left alone, so a push without a bump releases nothing. Running the workflow by hand only builds the files as an artifact.
+A version that already has a tag is left alone, so a push without a bump releases nothing. Running the workflow by hand only builds the files as an artifact, unless it runs on `master` with the *store* box ticked: then that build is also uploaded to the Chrome Web Store. The store's API can't change the listing (screenshots, description); that stays a manual step in the Developer Dashboard.
 
 ## Line endings
 

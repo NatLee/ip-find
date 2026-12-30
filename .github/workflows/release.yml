@@ -6,12 +6,19 @@ name: Release
 # doesn't change the version does nothing.
 #
 # Run by hand from the Actions tab (on any branch), it builds the same files
-# as a downloadable artifact and releases nothing.
+# as a downloadable artifact and releases nothing. Ticking the box on a run
+# from the default branch also sends that build to the Chrome Web Store: the
+# way to upload a version that is already released.
 
 on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      store:
+        description: Also upload this build to the Chrome Web Store and submit it for review (default branch only)
+        type: boolean
+        default: false
 
 # One at a time, so two quick merges can't both try to publish the same version.
 concurrency:
@@ -29,6 +36,7 @@ jobs:
       tag: ${{ steps.meta.outputs.tag }}
       basename: ${{ steps.meta.outputs.basename }}
       publish: ${{ steps.meta.outputs.publish }}
+      store: ${{ steps.meta.outputs.store }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,6 +45,8 @@ jobs:
         id: meta
         env:
           EVENT: ${{ github.event_name }}
+          STORE_ASKED: ${{ inputs.store }}
+          ON_DEFAULT_BRANCH: ${{ github.ref_name == github.event.repository.default_branch }}
         run: |
           VERSION=$(jq -r .version src/manifest.json)
           NAME=$(jq -r .name src/manifest.json | tr '[:upper:] ' '[:lower:]-')
@@ -52,12 +62,22 @@ jobs:
           else
             PUBLISH=false
           fi
+          # The store gets every release, and a build someone asked to upload by hand.
+          STORE=$PUBLISH
+          if [ "$STORE_ASKED" = "true" ]; then
+            if [ "$ON_DEFAULT_BRANCH" = "true" ]; then
+              STORE=true
+            else
+              echo "::warning::Only a run from the default branch can be uploaded to the Chrome Web Store; this one is built and nothing more."
+            fi
+          fi
           {
             echo "tag=$TAG"
             echo "basename=${NAME}-${TAG}"
             echo "publish=$PUBLISH"
+            echo "store=$STORE"
           } >> "$GITHUB_OUTPUT"
-          echo "Manifest version ${VERSION}: tag ${TAG} exists: ${RELEASED}, trigger: ${EVENT}, release it: ${PUBLISH}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Manifest version ${VERSION}: tag ${TAG} exists: ${RELEASED}, trigger: ${EVENT}, release it: ${PUBLISH}, upload to the store: ${STORE}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   build:
     name: Test, package and release
@@ -133,7 +153,7 @@ jobs:
     # Off until the repo has a CWS_PUBLISHER_ID variable: see "Packaging and
     # releases" in the README for the three settings this job needs. If it
     # fails, "Re-run failed jobs" runs it again on the same ZIP.
-    if: needs.plan.outputs.publish == 'true' && vars.CWS_PUBLISHER_ID != ''
+    if: needs.plan.outputs.store == 'true' && vars.CWS_PUBLISHER_ID != ''
     runs-on: ubuntu-latest
     env:
       BASENAME: ${{ needs.plan.outputs.basename }}
