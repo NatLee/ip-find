@@ -4,122 +4,118 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IP Find</title>
+    <link rel="stylesheet" href="tokens.css">
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
     <div class="app">
         <header class="header">
-            <div class="brand">
-                <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9"></circle>
-                    <path d="M3 12h18"></path>
-                    <path d="M12 3a14 14 0 0 1 4 9 14 14 0 0 1-4 9 14 14 0 0 1-4-9 14 14 0 0 1 4-9z"></path>
-                </svg>
+            <h1 class="brand">
+                <img class="brand-mark" src="icons/icon16.png" srcset="icons/icon16.png 1x, icons/icon32.png 2x" width="16" height="16" alt="">
                 <span>IP Find</span>
-            </div>
-            <button id="themeToggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">
-                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="4"></circle>
-                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-                </svg>
-                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </h1>
+            <button id="themeToggle" class="btn btn-square" title="Switch between light and dark" aria-label="Switch between light and dark">
+                <svg viewBox="0 0 11 11" aria-hidden="true">
+                    <path d="M1.5 1.5h8v8h-8z" fill="none" stroke="currentColor"></path>
+                    <path d="M1 1h4.5v9H1z" fill="currentColor"></path>
                 </svg>
             </button>
         </header>
 
-        <!-- The markup below is the loading state: it is what the popup shows
-             in its first frame, before popup.js asks the API for anything. -->
-        <section class="section" id="myCard" data-state="loading" aria-busy="true">
-            <div class="section-title">
-                <span class="live-dot"></span>
-                <h2>Your IP address</h2>
-                <span class="status" id="myStatus" role="status">Checking…</span>
+        <form class="search" id="searchForm" novalidate>
+            <label class="visually-hidden" for="searchIP">Look up an IP address</label>
+            <div class="search-field">
+                <input
+                    type="text"
+                    id="searchIP"
+                    class="input"
+                    placeholder="8.8.8.8 or 2001:4860:4860::8888"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    aria-describedby="searchError"
+                />
+                <button type="button" class="btn" id="pasteBtn" title="Paste from clipboard">Paste</button>
             </div>
+            <button type="submit" id="searchBtn" class="btn btn-solid" title="Look up this address">Find</button>
+        </form>
+        <p class="field-error" id="searchError" role="alert"></p>
 
-            <div class="ip-display">
-                <div class="ip-value" id="myIP"><span class="skeleton skeleton-ip"></span></div>
-                <div class="ip-actions">
-                    <button id="copyBtn" class="icon-btn" title="Copy IP" aria-label="Copy your IP" disabled>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
+        <!-- One card for whichever address is selected in the tabs: your own, or
+             the one you looked up. The markup below is its loading state: it is
+             what the popup shows in its first frame, before popup.js asks the
+             API for anything. -->
+        <section class="card" id="card" data-state="loading" aria-busy="true">
+            <div class="card-top">
+                <div class="tabs" role="tablist" aria-label="Address to show">
+                    <button class="tab" role="tab" id="tab-me" data-subject="me" aria-controls="panel" aria-selected="true">
+                        <span class="beacon" id="beacon" data-state="loading"></span>Your IP
                     </button>
-                    <button id="reloadBtn" class="icon-btn" title="Check again" aria-label="Check your IP again">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M23 4v6h-6"></path>
-                            <path d="M1 20v-6h6"></path>
-                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"></path>
-                            <path d="M20.49 15A9 9 0 0 1 5.64 18.36L1 14"></path>
-                        </svg>
-                    </button>
+                    <button class="tab" role="tab" id="tab-lookup" data-subject="lookup" aria-controls="panel" aria-selected="false" tabindex="-1" hidden>Lookup</button>
+                </div>
+                <div class="card-actions">
+                    <button id="copyBtn" class="btn" title="Copy this IP address" disabled>Copy</button>
+                    <button id="reloadBtn" class="btn" title="Check this address again">Refresh</button>
                 </div>
             </div>
 
-            <dl class="dl" id="myInfo">
-                <dt>Location</dt>
-                <dd data-field="location"><span class="skeleton skeleton-text"></span></dd>
-                <dt>Network</dt>
-                <dd data-field="isp"><span class="skeleton skeleton-text"></span></dd>
-                <dt>Timezone</dt>
-                <dd data-field="timezone"><span class="skeleton skeleton-text"></span></dd>
-            </dl>
+            <div class="panel" id="panel" role="tabpanel" aria-labelledby="tab-me">
+                <div class="address">
+                    <div class="ip" id="ip"><span class="skeleton skeleton-ip"></span></div>
+                    <span class="country" id="country" title="Country code" hidden></span>
+                </div>
+
+                <div class="map" id="map" data-located="false">
+                    <svg class="map-svg" id="mapSvg" aria-hidden="true" focusable="false">
+                        <defs>
+                            <pattern id="mapCells" width="1" height="1" patternUnits="userSpaceOnUse">
+                                <rect x="0.25" y="0.25" width="0.5" height="0.5"></rect>
+                            </pattern>
+                        </defs>
+                        <rect class="map-sea" width="100%" height="100%" fill="url(#mapCells)"></rect>
+                        <path class="map-land" id="mapLand"></path>
+                        <g class="map-target">
+                            <rect class="map-band map-band-row" width="100%" height="1"></rect>
+                            <rect class="map-band map-band-col" width="1" height="100%"></rect>
+                            <g class="map-pin">
+                                <rect class="map-ping" width="1" height="1"></rect>
+                                <rect class="map-dot" width="1" height="1"></rect>
+                            </g>
+                        </g>
+                        <rect class="map-scan" width="1" height="100%"></rect>
+                    </svg>
+                </div>
+
+                <div class="details" id="details" data-show="facts">
+                    <dl class="facts" id="facts">
+                        <dt>Location</dt>
+                        <dd data-field="location"><span class="skeleton"></span></dd>
+                        <dt>Network</dt>
+                        <dd data-field="network"><span class="skeleton"></span></dd>
+                        <dt>Timezone</dt>
+                        <dd data-field="timezone"><span class="skeleton"></span></dd>
+                        <dt>Coords</dt>
+                        <dd data-field="coords"><span class="skeleton"></span></dd>
+                        <dt data-optional hidden>Postal</dt>
+                        <dd data-field="postal" data-optional hidden></dd>
+                    </dl>
+                    <p class="note" id="note"></p>
+                </div>
+                <p class="visually-hidden" id="status" role="status">Checking…</p>
+            </div>
         </section>
 
-        <section class="section section-lookup">
-            <div class="section-title">
-                <h2><label for="searchIP">Look up an IP</label></h2>
-                <button class="text-btn" id="useMyIpBtn" title="Look up my own IP" disabled>Use my IP</button>
+        <section id="historyWrap" class="history hidden">
+            <div class="history-title">
+                <h2>Recent lookups</h2>
+                <button class="btn btn-quiet" id="clearHistoryBtn" title="Forget the recent lookups">Clear</button>
             </div>
-
-            <form class="search-row" id="searchForm" novalidate>
-                <div class="input-wrap">
-                    <input
-                        type="text"
-                        id="searchIP"
-                        class="input"
-                        placeholder="8.8.8.8 or 2001:4860:4860::8888"
-                        autocomplete="off"
-                        autocapitalize="off"
-                        spellcheck="false"
-                        aria-describedby="searchError"
-                    />
-                    <button type="button" class="icon-btn" id="pasteBtn" title="Paste from clipboard" aria-label="Paste from clipboard">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-                        </svg>
-                    </button>
-                </div>
-                <button type="submit" id="searchBtn" class="btn-primary" title="Look up" aria-label="Look up">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <path d="m21 21-4.3-4.3"></path>
-                    </svg>
-                </button>
-            </form>
-            <p class="field-error" id="searchError" role="alert"></p>
-
-            <div id="searchResult" class="result hidden" aria-live="polite"></div>
-
-            <div id="historyWrap" class="history hidden">
-                <div class="section-title">
-                    <h2>Recent</h2>
-                    <button class="text-btn" id="clearHistoryBtn" title="Clear recent lookups">Clear</button>
-                </div>
-                <div id="history" class="history-list"></div>
-            </div>
+            <div id="history" class="history-list"></div>
         </section>
 
         <footer class="footer">
             <span>Data from <a href="https://geoiplookup.io" target="_blank" rel="noopener">geoiplookup.io</a></span>
-            <a class="footer-gh" href="https://github.com/NatLee/ip-find-chrome-extension" target="_blank" rel="noopener" title="View source on GitHub" aria-label="View source on GitHub">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.05-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.34-5.47-5.95 0-1.31.47-2.39 1.24-3.23-.13-.3-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.05.14 3 .4 2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.25 2.88.12 3.18.77.84 1.24 1.92 1.24 3.23 0 4.62-2.81 5.64-5.49 5.94.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.56 22.29 24 17.8 24 12.5 24 5.87 18.63.5 12 .5z"></path>
-                </svg>
-                <span>GitHub</span>
-            </a>
+            <a href="https://github.com/NatLee/ip-find" target="_blank" rel="noopener" title="View source on GitHub">GitHub</a>
         </footer>
     </div>
 

@@ -1,33 +1,6 @@
-:root {
-    --bg: #fafafa;
-    --surface: #ffffff;
-    --surface-hover: #f4f4f5;
-    --border: rgba(0, 0, 0, 0.08);
-    --border-strong: rgba(0, 0, 0, 0.14);
-    --text: #0a0a0a;
-    --text-muted: #52525b;
-    --text-faint: #71717a;
-    --focus-ring: rgba(0, 0, 0, 0.12);
-    --live: #16a34a;
-    --danger: #dc2626;
-    --danger-fill: #dc2626;
-    --radius: 6px;
-    --radius-sm: 4px;
-}
-
-[data-theme="dark"] {
-    --bg: #0a0a0a;
-    --surface: #121212;
-    --surface-hover: #1a1a1a;
-    --border: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.16);
-    --text: #fafafa;
-    --text-muted: #a1a1aa;
-    --text-faint: #8b8b95;
-    --focus-ring: rgba(255, 255, 255, 0.18);
-    --live: #22c55e;
-    --danger: #ef4444;
-}
+/* IP Find popup. The look is a dot-matrix board: one pixel typeface, square
+   corners, the world drawn as a grid of dots and one signal colour for the
+   address that is on screen. The typeface, sizes and colours are in tokens.css. */
 
 * {
     box-sizing: border-box;
@@ -35,117 +8,40 @@
     padding: 0;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 html, body {
     width: 380px;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-    font-size: 13px;
-    color: var(--text);
-    background: var(--bg);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    font-family: var(--font);
+    font-size: var(--text);
+    line-height: var(--leading);
+    color: var(--ink);
+    background: var(--paper);
     overflow-x: hidden;
 }
 
-/* Chrome caps a popup at 600px. The app stays inside that and the Recent
-   list gives way first, so the footer never scrolls out of view. */
+button, input {
+    font: inherit;
+    color: inherit;
+}
+
+/* Chrome caps a popup at 600px. The app stays inside that and the recent
+   lookups give way first, so the footer never scrolls out of view. */
 .app {
     padding: 12px;
     max-height: 600px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--gap);
 }
 
 .app > * {
     flex-shrink: 0;
 }
 
-.app > .section-lookup {
-    flex-shrink: 1;
-    min-height: 0;
-    overflow-y: auto; /* last resort, when even a short Recent list doesn't fit */
-}
-
-/* --- Header --- */
-.header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 2px;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    font-size: 13px;
-    letter-spacing: -0.005em;
-    color: var(--text);
-}
-
-.brand-icon {
-    width: 16px;
-    height: 16px;
-    color: var(--text-muted);
-}
-
-/* --- Section --- */
-.section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 11px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.section > * {
-    flex-shrink: 0;
-}
-
-.section-title {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-muted);
-    letter-spacing: 0;
-}
-
-.section-title h2 {
-    font: inherit;
-}
-
-.section-title .status,
-.section-title .text-btn {
-    margin-left: auto;
-}
-
-.live-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--live);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--live) 18%, transparent);
-    flex-shrink: 0;
-}
-
-/* The dot is green only for an address that has just been confirmed. */
-[data-state="loading"] .live-dot {
-    background: var(--text-faint);
-    box-shadow: none;
-    animation: pulse 1.2s ease-in-out infinite;
-}
-
-[data-state="error"] .live-dot {
-    background: var(--danger);
-    box-shadow: none;
-}
-
-[data-state="ready"] .status {
+.visually-hidden {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -154,244 +50,152 @@ html, body {
     white-space: nowrap;
 }
 
-[data-state="loading"] .ip-value,
-[data-state="loading"] .dl dd {
-    opacity: 0.55;
-}
-
-/* --- IP display --- */
-.ip-display {
+/* --- Header --- */
+.header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    /* Two lines of a long IPv6 address, so the card keeps one height. */
-    min-height: 37px;
-    margin-block: -4px;
 }
 
-.ip-value {
-    font-family: "Geist Mono", "JetBrains Mono", "SF Mono", "Menlo", "Consolas", ui-monospace, monospace;
-    font-size: 22px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: var(--text);
-    flex: 1;
-    min-width: 0;
-    word-break: break-all;
-    line-height: 1.15;
-    font-variant-numeric: tabular-nums;
-}
-
-.ip-value.is-ipv6 {
-    font-size: 14px;
-    line-height: 1.3;
-}
-
-.ip-error {
-    display: block;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-    font-size: 12px;
-    letter-spacing: 0;
-    line-height: 1.4;
-    word-break: normal;
-    overflow-wrap: anywhere;
-}
-
-.ip-actions {
+.brand {
     display: flex;
-    gap: 2px;
-    flex-shrink: 0;
-}
-
-/* --- Definition list (key/value rows) --- */
-.dl {
-    display: grid;
-    grid-template-columns: 64px 1fr;
-    row-gap: 4px;
-    column-gap: 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-.dl dt {
-    color: var(--text-faint);
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text);
     font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
 }
 
-.dl dd {
-    color: var(--text);
-    min-width: 0;
-    word-break: break-word;
-}
-
-.result .muted {
-    color: var(--text-muted);
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-.dl dd .mono {
-    font-family: "Geist Mono", "JetBrains Mono", "SF Mono", "Menlo", "Consolas", ui-monospace, monospace;
-    font-variant-numeric: tabular-nums;
-}
-
-.dl dd a {
-    color: var(--text);
-    text-decoration: none;
-    border-bottom: 1px solid var(--border-strong);
-    transition: border-color 0.12s ease;
-}
-
-.dl dd a:hover {
-    border-color: var(--text);
+.brand-mark {
+    display: block;
+    image-rendering: pixelated;
+    /* The icon is a black square: this edge keeps it visible on the dark theme. */
+    outline: 1px solid var(--line-strong);
 }
 
 /* --- Buttons --- */
-.icon-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-sm);
-    border: none;
+.btn {
+    height: var(--control);
+    padding: 0 6px;
+    border: 1px solid var(--line-strong);
     background: transparent;
-    color: var(--text-muted);
+    color: var(--ink-2);
+    text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.12s ease, color 0.12s ease;
     flex-shrink: 0;
 }
 
-.icon-btn svg {
-    width: 14px;
-    height: 14px;
-    stroke-width: 1.75;
+.btn:hover {
+    color: var(--ink);
+    border-color: var(--ink);
 }
 
-.icon-btn:disabled,
-.text-btn:disabled {
+.btn:active {
+    background: var(--ink);
+    color: var(--surface);
+}
+
+.btn:disabled {
     opacity: 0.4;
     cursor: default;
     pointer-events: none;
 }
 
-.icon-btn:hover {
-    color: var(--text);
-    background: var(--surface-hover);
-}
-
-.icon-btn:active {
-    background: var(--border);
-}
-
-.icon-btn.spinning svg {
-    animation: spin 0.6s linear;
-}
-
-#themeToggle .icon-moon { display: none; }
-[data-theme="dark"] #themeToggle .icon-sun { display: none; }
-[data-theme="dark"] #themeToggle .icon-moon { display: block; }
-
-.btn-primary {
-    height: 32px;
-    width: 32px;
+.btn-square {
+    width: var(--control);
     padding: 0;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--text);
-    background: var(--text);
-    color: var(--bg);
-    font-weight: 500;
-    font-size: 13px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: opacity 0.12s ease;
-    flex-shrink: 0;
 }
 
-.btn-primary svg {
-    width: 14px;
-    height: 14px;
-    stroke-width: 2;
+.btn-square svg {
+    width: 11px;
+    height: 11px;
+    shape-rendering: crispEdges;
 }
 
-.btn-primary:hover {
-    opacity: 0.85;
+.btn-solid {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
 }
 
-.btn-primary:active {
-    opacity: 0.7;
+.btn-solid:hover,
+.btn-solid:active {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--on-signal);
 }
 
-.btn-primary:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+.btn-quiet {
+    border-color: transparent;
 }
 
-/* --- Input --- */
-.search-row {
+/* Lets the Refresh button show that it was pressed even when the answer is
+   instant. popup.js takes the class off on animationend. */
+.btn.is-working {
+    animation: blink 0.4s steps(2, jump-none);
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 1px;
+}
+
+/* --- Search --- */
+.search {
     display: flex;
     gap: 6px;
 }
 
-.input {
+.search-field {
     flex: 1;
-    height: 32px;
-    padding: 0 10px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--bg);
-    color: var(--text);
-    font-size: 12.5px;
-    font-family: "Geist Mono", "JetBrains Mono", "SF Mono", "Menlo", "Consolas", ui-monospace, monospace;
-    transition: border-color 0.12s ease, box-shadow 0.12s ease;
     min-width: 0;
+    height: var(--control-big);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 5px 0 10px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
 }
 
-[data-theme="dark"] .input {
-    background: #0a0a0a;
+.search-field:focus-within {
+    border-color: var(--ink);
+    outline: 2px solid var(--signal);
+    outline-offset: 1px;
+}
+
+.search-field:has(.input.is-error) {
+    border-color: var(--danger);
+    outline-color: var(--danger);
+}
+
+.input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
 }
 
 .input::placeholder {
-    color: var(--text-faint);
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ink-3);
+    opacity: 1;
 }
 
-.input:focus {
-    outline: none;
-    border-color: var(--text);
-    box-shadow: 0 0 0 3px var(--focus-ring);
-}
-
-.input.is-error {
-    border-color: var(--danger);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
-}
-
-.input-wrap {
-    position: relative;
-    display: flex;
-    flex: 1;
-    min-width: 0;
-}
-
-.input-wrap .input {
-    padding-right: 34px;
-}
-
-.input-wrap .icon-btn {
-    position: absolute;
-    top: 2px;
-    right: 2px;
+.search .btn-solid {
+    height: var(--control-big);
+    padding: 0 12px;
 }
 
 .field-error {
     margin-top: -4px;
-    font-size: 11.5px;
     color: var(--danger);
 }
 
@@ -399,169 +203,342 @@ html, body {
     display: none;
 }
 
-/* --- Text buttons --- */
-.text-btn {
-    padding: 2px 4px;
-    margin: -2px -4px;
-    border: none;
-    border-radius: 3px;
+/* --- Card --- */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+}
+
+.card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.card-actions {
+    display: flex;
+    gap: 4px;
+}
+
+/* --- Tabs --- */
+.tabs {
+    display: flex;
+}
+
+.tab {
+    height: var(--control);
+    padding: 0 8px;
+    border: 1px solid var(--ink);
     background: transparent;
-    color: var(--text-muted);
-    font: inherit;
+    color: var(--ink-2);
+    text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
-    transition: color 0.12s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
 }
 
-.text-btn:hover {
-    color: var(--text);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+.tab + .tab {
+    margin-left: -1px;
 }
 
-/* --- Keyboard focus --- */
-button:focus-visible,
-a:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 1px;
+.tab:hover {
+    color: var(--ink);
+}
+
+.tab[aria-selected="true"] {
+    background: var(--ink);
+    color: var(--surface);
+}
+
+/* Lit once your own address is confirmed. */
+.beacon {
+    width: 6px;
+    height: 6px;
+    background: var(--signal);
+    flex-shrink: 0;
+}
+
+.beacon[data-state="loading"] {
+    background: var(--ink-3);
+    animation: blink 1s steps(2, jump-none) infinite;
+}
+
+.beacon[data-state="error"] {
+    background: var(--danger);
+}
+
+/* --- Address --- */
+.address {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--control);
+}
+
+.ip {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--text-big);
+    line-height: var(--control);
+    white-space: nowrap;
+    overflow: hidden;
+    font-variant-ligatures: none;
+}
+
+/* An address that doesn't fit on the line at the big size (popup.js measures it). */
+.ip.is-long {
+    font-size: var(--text);
+}
+
+.country {
+    padding: 0 5px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-2);
+    flex-shrink: 0;
+}
+
+[data-state="loading"] .ip,
+[data-state="loading"] .country,
+[data-state="loading"] .facts dd {
+    opacity: 0.5;
+}
+
+/* --- World map --- */
+.map {
+    display: flex;
+    justify-content: center;
+    padding: 4px;
+    background: var(--sunken);
+    border: 1px solid var(--line);
+}
+
+/* popup.js sets --cols and --rows from the grid in world.js, and --col and
+   --row to the dot of the address on screen. Inside the SVG one unit is one dot. */
+.map-svg {
+    display: block;
+    width: calc(var(--cols) * var(--dot-pitch));
+    height: calc(var(--rows) * var(--dot-pitch));
+    overflow: hidden;
+    shape-rendering: crispEdges;
+}
+
+#mapCells rect {
+    fill: var(--sea);
+}
+
+.map-land {
+    fill: none;
+    stroke: var(--land);
+    stroke-width: 0.5;
+    stroke-linecap: square;
+}
+
+.map[data-located="false"] .map-target {
+    visibility: hidden;
+}
+
+.map-band {
+    fill: var(--signal);
+    opacity: 0.2;
+}
+
+.map-band-row {
+    transform: translateY(calc(var(--row) * 1px));
+}
+
+.map-band-col {
+    transform: translateX(calc(var(--col) * 1px));
+}
+
+.map-pin {
+    transform: translate(calc(var(--col) * 1px), calc(var(--row) * 1px));
+}
+
+/* Switching tabs moves the target dot by dot instead of jumping. */
+.map-band,
+.map-pin {
+    transition: transform 0.4s steps(8);
+}
+
+.map-dot {
+    fill: var(--signal);
+}
+
+.map-ping {
+    fill: none;
+    stroke: var(--signal);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ping 1.6s steps(6) infinite;
+}
+
+/* While a lookup is running, a line sweeps the map instead. */
+.map-scan {
+    display: none;
+    fill: var(--signal);
+}
+
+[data-state="loading"] .map-scan {
+    display: block;
+    animation: scan 1.6s linear infinite;
+}
+
+[data-state="loading"] .map-target {
+    visibility: hidden;
+}
+
+/* --- Facts (label / value rows) --- */
+/* The facts and the note share one grid cell, so the card keeps the height
+   of the facts when a note takes their place. */
+.details {
+    display: grid;
+}
+
+.details > * {
+    grid-area: 1 / 1;
+}
+
+.details[data-show="note"] .facts,
+.details[data-show="facts"] .note {
+    visibility: hidden;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: 77px 1fr;
+    column-gap: 11px;
+    row-gap: 4px;
+    align-content: start;
+}
+
+.facts dt {
+    color: var(--ink-3);
+    text-transform: uppercase;
+}
+
+.facts dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.facts a,
+.footer a {
+    color: inherit;
+    text-decoration: underline dotted var(--line-strong);
+    text-underline-offset: 3px;
+}
+
+.facts a:hover,
+.footer a:hover {
+    color: var(--ink);
+    text-decoration-style: solid;
+    text-decoration-color: var(--signal);
+}
+
+.note {
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+}
+
+[data-state="error"] .note {
+    color: var(--danger);
+}
+
+/* --- Recent lookups --- */
+.history {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.app > .history {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.history-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    color: var(--ink-3);
+    text-transform: uppercase;
+}
+
+.history-title h2 {
+    font: inherit;
+}
+
+.history-list {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--control);
+    overflow-y: auto;
+    border-top: 1px solid var(--line);
+}
+
+.history-list::-webkit-scrollbar { width: 4px; }
+.history-list::-webkit-scrollbar-thumb { background: var(--line-strong); }
+.history-list::-webkit-scrollbar-track { background: transparent; }
+
+.history-item {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    height: var(--control);
+    padding: 0 4px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+}
+
+.history-item:hover {
+    background: var(--ink);
+    color: var(--surface);
 }
 
 .history-item:focus-visible {
     outline-offset: -2px;
 }
 
-/* --- Result --- */
-.result {
-    padding: 10px 12px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    overflow: hidden;
+.history-code,
+.history-loc {
+    color: var(--ink-3);
 }
 
-.result-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+.history-item:hover .history-code,
+.history-item:hover .history-loc {
+    color: inherit;
 }
 
-.result-ip {
-    font-family: "Geist Mono", "JetBrains Mono", "SF Mono", "Menlo", "Consolas", ui-monospace, monospace;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text);
-    word-break: break-all;
-    flex: 1;
-    min-width: 0;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
-}
-
-.result-ip.is-ipv6 {
-    font-size: 11px;
-}
-
-.result-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 5px;
-    color: var(--text-muted);
-    border: 1px solid var(--border-strong);
-    border-radius: 3px;
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    flex-shrink: 0;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.result .dl {
-    border-top: none;
-    padding-top: 0;
-    grid-template-columns: 60px 1fr;
-}
-
-/* --- History --- */
-.history {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
-}
-
-.section > .history {
-    flex-shrink: 1;
-    min-height: 74px;
-}
-
-.history-list {
-    display: flex;
-    flex-direction: column;
-    max-height: 132px;
-    overflow-y: auto;
-    margin: 0 -6px;
-}
-
-.history-list::-webkit-scrollbar { width: 4px; }
-.history-list::-webkit-scrollbar-thumb {
-    background: var(--border-strong);
-    border-radius: 2px;
-}
-.history-list::-webkit-scrollbar-track { background: transparent; }
-
-.history-item {
-    display: grid;
-    grid-template-columns: 28px 1fr auto;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-    padding: 4px 6px;
-    border: none;
-    border-radius: 3px;
-    background: transparent;
-    cursor: pointer;
-    font: inherit;
-    font-size: 12px;
-    text-align: left;
-    color: var(--text-muted);
-    transition: background 0.12s ease, color 0.12s ease;
-}
-
-.history-item:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-}
-
-.history-flag {
-    color: var(--text-faint);
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-}
-
-.history-item:hover .history-flag {
-    color: var(--text-muted);
-}
-
-.history-ip {
-    font-family: "Geist Mono", "JetBrains Mono", "SF Mono", "Menlo", "Consolas", ui-monospace, monospace;
-    color: var(--text);
+.history-ip,
+.history-loc {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
 }
 
 .history-loc {
-    color: var(--text-faint);
-    font-size: 11px;
     max-width: 130px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* --- Footer --- */
@@ -570,99 +547,47 @@ a:focus-visible {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    font-size: 10.5px;
-    color: var(--text-faint);
-    padding: 0 2px 2px;
-    letter-spacing: 0;
-}
-
-.footer a {
-    color: inherit;
-    text-decoration: none;
-    border-bottom: 1px dotted var(--border-strong);
-}
-
-.footer a:hover {
-    color: var(--text-muted);
-}
-
-.footer-gh {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    border-bottom: none !important;
-    flex-shrink: 0;
-    transition: color 0.12s ease;
-}
-
-.footer-gh svg {
-    width: 12px;
-    height: 12px;
-}
-
-.footer-gh:hover {
-    color: var(--text);
+    color: var(--ink-3);
 }
 
 /* --- Toast --- */
 .toast {
     position: fixed;
-    bottom: 14px;
+    bottom: 12px;
     left: 50%;
-    transform: translateX(-50%) translateY(10px);
-    background: var(--text);
-    color: var(--bg);
-    padding: 7px 12px;
-    border-radius: var(--radius-sm);
-    font-size: 12px;
-    font-weight: 500;
-    opacity: 0;
+    transform: translateX(-50%);
+    padding: 3px 10px;
+    background: var(--ink);
+    color: var(--paper);
+    text-transform: uppercase;
+    white-space: nowrap;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.18s ease, transform 0.18s ease;
-    display: flex;
-    align-items: center;
-    gap: 6px;
     z-index: 1000;
 }
 
 .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    visibility: visible;
 }
 
 .toast.is-error {
-    background: var(--danger-fill);
-    color: #ffffff;
-}
-
-.toast.is-success {
-    background: var(--text);
-    color: var(--bg);
+    background: var(--danger);
+    color: var(--on-danger);
 }
 
 /* --- Skeleton --- */
 .skeleton {
-    background: linear-gradient(
-        90deg,
-        var(--border) 0%,
-        var(--border-strong) 50%,
-        var(--border) 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.4s linear infinite;
-    border-radius: 3px;
+    display: inline-block;
+    vertical-align: middle;
+    width: 60%;
+    height: 7px;
+    background: var(--line-strong);
+    animation: blink 1s steps(2, jump-none) infinite;
 }
 
 .skeleton-ip {
-    display: block;
-    height: 22px;
     width: 65%;
-}
-
-.skeleton-text {
-    display: inline-block;
-    height: 10px;
-    width: 60%;
+    height: 14px;
 }
 
 /* --- Utilities --- */
@@ -671,21 +596,22 @@ a:focus-visible {
 }
 
 /* --- Animations --- */
-@keyframes spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+@keyframes blink {
+    from { opacity: 1; }
+    to { opacity: 0.35; }
 }
 
-@keyframes pulse {
-    50% { opacity: 0.35; }
+@keyframes ping {
+    from { transform: scale(1); opacity: 1; }
+    to { transform: scale(7); opacity: 0; }
 }
 
-@keyframes shimmer {
-    from { background-position: 200% 0; }
-    to { background-position: -200% 0; }
+@keyframes scan {
+    from { transform: translateX(-1px); }
+    to { transform: translateX(calc(var(--cols) * 1px)); }
 }
 
-/* The refresh icon still gets its (instant) animationend, so popup.js can
+/* The Refresh button still gets its (instant) animationend, so popup.js can
    take the class off again. */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

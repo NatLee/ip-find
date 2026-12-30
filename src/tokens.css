@@ -1,0 +1,56 @@
+/* IP Find's typeface, sizes and colours, light and dark. popup.css builds the
+   popup from them, and the pages in docs/images/src/ draw the README and Web
+   Store images from the same file, so the pictures can't drift from the popup. */
+
+/* Bundled, so the popup looks the same on every computer (licence:
+   fonts/DepartureMono-LICENSE.txt). */
+@font-face {
+    font-family: "Departure Mono";
+    src: url("fonts/DepartureMono-Regular.woff2") format("woff2");
+    font-display: block;
+}
+
+:root {
+    --font: "Departure Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+    /* Departure Mono is drawn on an 11px grid and is only sharp at multiples of it. */
+    --text: 11px;
+    --text-big: 22px;
+    --leading: 16px;
+    /* Height of buttons, tabs and the address line. */
+    --control: 22px;
+    --control-big: 34px;
+    --gap: 10px;
+    /* Screen pixels per dot of the world map. */
+    --dot-pitch: 4px;
+
+    --paper: #efece3;
+    --surface: #faf8f2;
+    --sunken: #f1eee5;
+    --ink: #17150f;
+    --ink-2: #55524a;
+    --ink-3: #6a675e;
+    --line: rgba(23, 21, 15, 0.14);
+    --line-strong: rgba(23, 21, 15, 0.32);
+    --sea: rgba(23, 21, 15, 0.07);
+    --land: #918c7b;
+    --signal: #f04e0b;
+    --on-signal: #17150f;
+    --danger: #c41c3b;
+    --on-danger: #ffffff;
+}
+
+[data-theme="dark"] {
+    --paper: #0d0d0b;
+    --surface: #171714;
+    --sunken: #0f0f0d;
+    --ink: #f2eee2;
+    --ink-2: #aaa699;
+    --ink-3: #8d897d;
+    --line: rgba(242, 238, 226, 0.13);
+    --line-strong: rgba(242, 238, 226, 0.3);
+    --sea: rgba(242, 238, 226, 0.06);
+    --land: #68655a;
+    --signal: #ff7a2f;
+    --danger: #ff6b7d;
+    --on-danger: #17150f;
+}

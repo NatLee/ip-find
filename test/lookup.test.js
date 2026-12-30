@@ -13,6 +13,7 @@ import {
     isValidIP,
     formatCoords,
     hasLookupData,
+    lookupFacts,
     formatLocation,
     formatNetwork,
     formatTimezone,
@@ -80,7 +81,9 @@ test("rejects malformed IPv6 addresses", () => {
 });
 
 test("coordinates come with a Google Maps link, and 0,0 means unknown", () => {
-    assert.deepEqual(formatCoords({ latitude: 37.422, longitude: -122.085 }), {
+    assert.deepEqual(formatCoords({ latitude: "37.422", longitude: "-122.085" }), {
+        lat: 37.422,
+        lng: -122.085,
         text: "37.4220, -122.0850",
         mapUrl: "https://www.google.com/maps?q=37.422,-122.085",
     });
@@ -203,4 +206,30 @@ test("lookupErrorText tells a timeout from other failures", () => {
     assert.equal(lookupErrorText(timeout), `${API_HOST} didn't answer in time. Please try again.`);
     assert.match(lookupErrorText(new Error("HTTP 500")), /^Couldn't get an answer/);
     assert.match(lookupErrorText(undefined), /^Couldn't get an answer/);
+});
+
+// Your own IP and a looked-up IP are drawn from the same facts. Before 5.0 each
+// card formatted its own, and yours left out the AS number and the coordinates.
+test("lookupFacts gathers everything the card shows", () => {
+    const now = new Date("2026-01-01T00:00:00Z");
+    const facts = lookupFacts({
+        ip: "8.8.8.8", isp: "Google LLC", asn_number: 15169, city: "Mountain View", region: "California",
+        country_name: "United States", country_code: "us", timezone_name: "America/Los_Angeles",
+        latitude: 37.422, longitude: -122.085, postal_code: 94043, success: true,
+    }, now, "en-US");
+    assert.deepEqual(facts, {
+        country: "US",
+        location: "Mountain View, California, United States",
+        network: "Google LLC · AS15169",
+        timezone: "America/Los_Angeles · 16:00",
+        postal: "94043",
+        coords: formatCoords({ latitude: 37.422, longitude: -122.085 }),
+    });
+});
+
+test("lookupFacts leaves a missing part empty, and has nothing for a private address", () => {
+    assert.deepEqual(lookupFacts({ ip: "203.0.113.1", success: true }), {
+        country: "", location: "", network: "", timezone: "", postal: "", coords: null,
+    });
+    assert.equal(lookupFacts({ ip: "192.168.1.1", success: false }), null);
 });
