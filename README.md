@@ -157,8 +157,14 @@ To get the key: in a Google Cloud project, enable the *Chrome Web Store API*, cr
 [service accounts](https://developer.chrome.com/docs/webstore/service-accounts). Without these settings
 you upload the ZIP from the GitHub Release in the dashboard yourself.
 
-The same upload works from your machine, for example to send a version that was released before the
-settings existed: see the header of [`scripts/store-publish.mjs`](scripts/store-publish.mjs).
+To send a version that is already released (one from before these settings existed, say, or one the
+store turned down), run the workflow by hand on `master` and tick *Also upload this build to the Chrome
+Web Store*. The upload also works from your own machine: see the header of
+[`scripts/store-publish.mjs`](scripts/store-publish.mjs).
+
+The store's API only takes packages. Screenshots, the description and the other parts of the store
+listing are still edited in the Developer Dashboard; the 1280×800 screenshots to upload there are in
+[`docs/images/store/`](docs/images/store/).
 
 A signed `.crx` is optional too. Create a key with `openssl genrsa -out key.pem 2048` and store the
 whole file as the `CRX_PRIVATE_KEY` secret; the release then carries a `.crx` next to the ZIP. The key
