@@ -146,8 +146,8 @@ job stays off until the repo has these three settings (*Settings → Secrets and
 
 | Setting | Kind | What it is |
 |---|---|---|
-| `CWS_PUBLISHER_ID` | variable | Your publisher ID, shown under *Account* in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole). Setting it switches the job on. |
-| `CWS_EXTENSION_ID` | variable | The item's ID, the last part of its store URL. |
+| `CWS_EXTENSION_ID` | variable | The item's ID, the last part of its store URL. Setting it switches the job on. |
+| `CWS_PUBLISHER_ID` | secret | Your publisher ID, shown under *Account* in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole). A secret so that it is masked in the public Actions log. |
 | `CWS_SERVICE_ACCOUNT_KEY` | secret | The JSON key of a Google Cloud service account, the whole file. |
 
 To get the key: in a Google Cloud project, enable the *Chrome Web Store API*, create a service account
